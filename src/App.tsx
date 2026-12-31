@@ -238,7 +238,24 @@ export default function App() {
     strokeChanged.current = false;
   };
 
+  const getPoint = (event: PointerEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(63, Math.floor((event.clientX - rect.left) / rect.width * SIZE))),
+      y: Math.max(0, Math.min(63, Math.floor((event.clientY - rect.top) / rect.height * SIZE))),
+    };
+  };
+
   const beginStroke = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (tool === "select") {
+      const point = getPoint(event);
+      const inside = selection && point.x >= selection.x && point.x < selection.x + selection.width &&
+        point.y >= selection.y && point.y < selection.y + selection.height;
+      selectionDrag.current = { start: point, origin: selection, moving: Boolean(inside), snapshot: [...pixels] };
+      if (!inside) setSelection(normalizeSelection(point, point));
+      event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
     if (tool === "fill" || tool === "eyedropper") {
       paintAt(event);
       return;
