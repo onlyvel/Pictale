@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type Pointe
 import {
   Brush, Eraser, Pipette, PaintBucket, Undo2, Redo2, Download,
   Save, Sparkles, Layers2, Grid2X2, ZoomIn, ZoomOut, RotateCcw,
-  SlidersHorizontal, ImagePlus, MousePointer2, Scan, Copy, FlipHorizontal, FlipVertical, ClipboardPaste
+  SlidersHorizontal, ImagePlus, MousePointer2, Scan, Copy, FlipHorizontal, FlipVertical, ClipboardPaste,
+  Minus, Square, Circle
 } from "lucide-react";
 import SkinPreview from "./components/SkinPreview";
 import { getSkinUvFaceAt, getSkinUvFaces, SKIN_FACES, SKIN_PARTS, type SkinFace, type SkinPart } from "./lib/skinUv";
@@ -10,10 +11,11 @@ import { validateSkin, type SkinValidationResult } from "./lib/skinValidation";
 import { convertLegacySkinData, isSupportedSkinDimensions } from "./lib/skinImport";
 import { copySelection, flipSelection, moveSelection, normalizeSelection, pasteSelection, type PixelClipboard, type SelectionRect } from "./lib/skinSelection";
 import { getMirroredSkinPixel } from "./lib/skinSymmetry";
+import { rasterizeShape, stampBrush, type ShapeTool, type RasterPoint } from "./lib/skinTools";
 
 const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
-type Tool = "brush" | "eraser" | "eyedropper" | "fill" | "select";
+type Tool = "brush" | "eraser" | "eyedropper" | "fill" | "select" | "line" | "rectangle" | "ellipse";
 const blankTexture = () => Array.from({ length: SIZE * SIZE }, () => "transparent");
 const PROJECT_KEY = "pictale:local-project:v1";
 type SavedProject = { pixels: string[]; color: string; model: "Classic" | "Slim" };
@@ -54,6 +56,10 @@ export default function App() {
   const [selection, setSelection] = useState<SelectionRect | null>(null);
   const [clipboard, setClipboard] = useState<PixelClipboard | null>(null);
   const [mirrorPainting, setMirrorPainting] = useState(false);
+  const [brushSize, setBrushSize] = useState(1);
+  const [shapeFilled, setShapeFilled] = useState(false);
+  const [shapePreview, setShapePreview] = useState<{ tool: ShapeTool; start: RasterPoint; end: RasterPoint } | null>(null);
+  const shapeDrag = useRef<{ tool: ShapeTool; start: RasterPoint } | null>(null);
   const selectionDrag = useRef<{ start: { x: number; y: number }; origin: SelectionRect | null; moving: boolean; snapshot: string[] } | null>(null);
 
   const [history, setHistory] = useState<string[][]>([]);
