@@ -7,6 +7,7 @@ import {
 import SkinPreview from "./components/SkinPreview";
 import { getSkinUvFaceAt, getSkinUvFaces, SKIN_FACES, SKIN_PARTS, type SkinFace, type SkinPart } from "./lib/skinUv";
 import { validateSkin, type SkinValidationResult } from "./lib/skinValidation";
+import { convertLegacySkinData, isSupportedSkinDimensions } from "./lib/skinImport";
 
 const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
@@ -263,43 +264,64 @@ export default function App() {
   };
 
   const importTexture = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setNotice("Please choose an image file");
-      event.target.value = "";
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
+    if ((file.type && !allowedTypes.includes(file.type)) || file.size > 10 * 1024 * 1024) {
+      setNotice(file.size > 10 * 1024 * 1024 ? "Image is too large (10 MB maximum)" : "Choose a PNG, JPG, or WebP image");
+      input.value = "";
       return;
     }
 
     const image = new Image();
     const objectUrl = URL.createObjectURL(file);
     image.onload = () => {
-      const source = document.createElement("canvas");
-      source.width = SIZE;
-      source.height = SIZE;
-      const context = source.getContext("2d", { willReadFrequently: true });
-      if (!context) {
+      const width = image.naturalWidth;
+      const height = image.naturalHeight;
+      if (!isSupportedSkinDimensions(width, height)) {
+        setNotice(`Unsupported size: ${width} × ${height}. Use 64 × 64 or legacy 64 × 32.`);
         URL.revokeObjectURL(objectUrl);
+        input.value = "";
         return;
       }
+
+      const source = document.createElement("canvas");
+      source.width = width;
+      source.height = height;
+      const context = source.getContext("2d", { willReadFrequently: true });
+      if (!context) {
+        setNotice("Could not prepare this texture");
+        URL.revokeObjectURL(objectUrl);
+        input.value = "";
+        return;
+      }
+
       context.imageSmoothingEnabled = false;
-      context.clearRect(0, 0, SIZE, SIZE);
-      context.drawImage(image, 0, 0, SIZE, SIZE);
-      const data = context.getImageData(0, 0, SIZE, SIZE).data;
+      context.clearRect(0, 0, width, height);
+      context.drawImage(image, 0, 0, width, height);
+      const sourceData = context.getImageData(0, 0, width, height).data;
+      const rgba = width === 64 && height === 32
+        ? convertLegacySkinData(sourceData)
+        : sourceData;
       const imported: string[] = [];
-      for (let i = 0; i < data.length; i += 4) {
-        const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+      for (let i = 0; i < rgba.length; i += 4) {
+        const [r, g, b, a] = [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]];
         imported.push(a === 0 ? "transparent" : `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`);
       }
+
       commitPixels(imported);
-      setNotice(`Imported ${file.name} · resized to 64 × 64`);
+      setValidation(null);
+      setNotice(width === 64 && height === 32
+        ? `Imported ${file.name} · converted legacy 64 × 32 skin`
+        : `Imported ${file.name} · 64 × 64 texture`);
       URL.revokeObjectURL(objectUrl);
-      event.target.value = "";
+      input.value = "";
     };
     image.onerror = () => {
-      setNotice("Could not read this image");
+      setNotice("Could not decode this image");
       URL.revokeObjectURL(objectUrl);
-      event.target.value = "";
+      input.value = "";
     };
     image.src = objectUrl;
   };
