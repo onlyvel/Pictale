@@ -140,8 +140,8 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Eyedropper | Available | Sample a non-transparent pixel |
 | Color palette | Available | Built-in swatches |
 | Hex color input | Available | Direct color value entry |
-| Undo / redo | Available | In-memory edit history |
-| PNG export | Available | Exports a 64 × 64 texture |
+| Undo / redo | Available | In-memory history, grouped by brush/eraser stroke |
+| PNG export | Available | Exports a 64 × 64 texture with transparency |\n| Texture import | Available | Imports PNG, JPG, or WebP and scales it to 64 × 64 |
 | Classic / Slim selector | UI only | Does not yet change a real 3D model |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Placeholder | Not a live 3D renderer |
