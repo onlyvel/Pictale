@@ -7,3 +7,8 @@
 .uv-toggle{border:1px solid #e8e5f5;background:#fff;color:#777080;border-radius:7px;padding:7px 9px;font-size:10px;font-weight:600;white-space:nowrap}
 .uv-toggle.active{border-color:#8a79e5;background:#f4f1ff;color:#6857c4}
 @media(max-width:700px){.uv-toggle{padding:7px 6px;font-size:9px}}
+
+.layer-filter{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #eceaf3;border-radius:7px;background:#f7f6fa}
+.layer-filter button{border:0;border-radius:5px;background:transparent;color:#85818f;padding:5px 6px;font-size:9px;font-weight:600}
+.layer-filter button.selected{background:#fff;color:#6757bd;box-shadow:0 1px 3px #24202b14}
+@media(max-width:700px){.layer-filter button{padding:5px 4px;font-size:8px}}
