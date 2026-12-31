@@ -62,16 +62,21 @@ export const SKIN_FACES: SkinFace[] = ["Top", "Bottom", "Right", "Front", "Left"
  * Face-level UV rectangles for the modern 64×64 Java skin atlas.
  * Slim arms use 3-pixel front/top/bottom/back faces; side faces remain 4 pixels.
  */
+const faceCache: Partial<Record<"Classic" | "Slim", SkinUvFace[]>> = {};
+
 export const getSkinUvFaces = (model: "Classic" | "Slim" = "Classic"): SkinUvFace[] => {
-  return boxes.flatMap(box => {
-    const isArm = box.part === "Right arm" || box.part === "Left arm";
-    return createBoxFaces(box).map(face => {
-      if (isArm && model === "Slim" && ["Top", "Bottom", "Front", "Back"].includes(face.face)) {
-        return { ...face, width: 3 };
-      }
-      return face;
+  if (!faceCache[model]) {
+    faceCache[model] = boxes.flatMap(box => {
+      const isArm = box.part === "Right arm" || box.part === "Left arm";
+      return createBoxFaces(box).map(face => {
+        if (isArm && model === "Slim" && ["Top", "Bottom", "Front", "Back"].includes(face.face)) {
+          return { ...face, width: 3 };
+        }
+        return face;
+      });
     });
-  });
+  }
+  return faceCache[model]!;
 };
 
 export const SKIN_UV_FACES = getSkinUvFaces("Classic");
