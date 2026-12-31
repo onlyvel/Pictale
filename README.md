@@ -145,7 +145,7 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Texture import | Available | Imports PNG, JPG, or WebP and scales it to 64 × 64 |
 | Classic / Slim selector | Available | Switches the actual preview arm geometry |
 | Skin UV atlas definitions | Available | 12 mapped base/outer body-part regions for the 64 × 64 layout |
-| UV Guide overlay | Available | Toggleable region outlines and labels on the texture canvas |
+| UV Guide overlay | Available | Toggleable region outlines and labels on the texture canvas |\n| Base / Outer paint modes | Available | Restricts canvas tools to mapped regions for the selected texture layer |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
@@ -158,9 +158,9 @@ A control appearing in the interface does not mean its underlying system is comp
 
 ## Skin UV atlas
 
-The editor includes the standard 64 × 64 Java skin atlas regions for the head, body, both arms, and both legs. Each body part has a base region and a corresponding outer region (hat, jacket, sleeves, and pants). The UV Guide toggle outlines these regions directly over the canvas; solid outlines identify base regions and dashed outlines identify outer regions. Classic and Slim share the atlas placement, while the renderer applies the selected arm geometry.
+The editor includes the standard 64 × 64 Java skin atlas regions for the head, body, both arms, and both legs. Each body part has a base region and a corresponding outer region (hat, jacket, sleeves, and pants). The UV Guide toggle outlines these regions directly over the canvas; solid outlines identify base regions and dashed outlines identify outer regions. The layer selector offers All, Base, and Outer modes. Base and Outer modes restrict brush, eraser, fill, and eyedropper interactions to the matching mapped UV regions, preventing accidental edits to the other layer or unused atlas space. Classic and Slim share the atlas placement, while the renderer applies the selected arm geometry.
 
-The guide is a region-level map, not yet a face-by-face UV paint mode. Dedicated base/outer layer editing, region selection, and UV-aware painting remain future work.
+The guide is a region-level map, not yet a face-by-face UV paint mode. Dedicated per-face UV selection and layer compositing controls remain future work.
 
 ## Image-to-Skin: technical direction
 
