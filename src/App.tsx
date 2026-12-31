@@ -283,8 +283,8 @@ export default function App() {
         </section>
         <section className="preview-panel panel">
           <div className="panel-heading"><div><span className="eyebrow">LIVE PREVIEW</span><h2>Character preview</h2></div><div className="segmented"><button className={model === "Classic" ? "chosen" : ""} onClick={() => setModel("Classic")}>Classic</button><button className={model === "Slim" ? "chosen" : ""} onClick={() => setModel("Slim")}>Slim</button></div></div>
-          <div className="preview-stage"><div className="preview-placeholder"><div className="preview-cube"><div className="cube-head"/><div className="cube-body"/><div className="cube-arms"><i/><i/></div><div className="cube-legs"><i/><i/></div></div><span>3D renderer is planned for Phase 03</span></div></div>
-          <div className="preview-footer"><span><Layers2 size={15}/> {model} model</span><span>Preview scaffold</span></div>
+          <div className="preview-stage"><SkinPreview pixels={pixels} model={model} /></div>
+          <div className="preview-footer"><span><Layers2 size={15}/> {model} model</span><span>Live 3D · skin texture</span></div>
         </section>
         <aside className="settings-panel panel">
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">COLOR STUDIO</span><h2>Color palette</h2></div><SlidersHorizontal size={18}/></div><div className="swatches">{PALETTE.map(swatch => <button key={swatch} className={color === swatch ? "swatch active" : "swatch"} style={{ background: swatch }} onClick={() => { setColor(swatch); setHexInput(swatch); setTool("brush"); }} aria-label={`Select ${swatch}`}/>)}</div><div className="color-input"><span className="color-chip" style={{ background: color }}/><input value={hexInput} onChange={event => { const value = event.target.value; setHexInput(value); if (/^#[0-9a-fA-F]{6}$/.test(value)) setColor(value.toLowerCase()); }} aria-label="Selected color" maxLength={7}/><span className="hex-label">HEX</span></div></div>
