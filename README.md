@@ -152,7 +152,8 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | UV Guide overlay | Available | Per-face outlines and labels, with selected part/face highlighting |
 | Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |
 | Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
-| Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |\n| Import integrity | Available | Accepts 64 × 64 and legacy 64 × 32 textures; mirrors legacy limb faces into the modern left-limb UVs and rejects unsupported dimensions |
+| Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |
+| Import integrity | Available | Accepts 64 × 64 and legacy 64 × 32 textures; mirrors legacy limb faces into the modern left-limb UVs and rejects unsupported dimensions |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
