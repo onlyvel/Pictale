@@ -1,4 +1,4 @@
-import { getSkinUvFaceAt, getSkinUvFaces } from "./skinUv";
+import { getSkinUvFaces } from "./skinUv";
 
 export type SkinValidationIssue = {
   code: "empty" | "base-transparency" | "unused-pixels" | "slim-arm-columns";
@@ -46,7 +46,7 @@ export function validateSkin(
       for (let x = face.x; x < face.x + face.width; x++) {
         const index = y * 64 + x;
         mapped[index] = 1;
-        if (face.layer === "base" && !isVisible(pixels[index])) transparentBasePixels++;
+        if (face.layer === "base" && !isOpaque(pixels[index])) transparentBasePixels++;
       }
     }
   }
