@@ -157,7 +157,8 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Rectangle selection | Available | Drag to select a rectangular texture region; drag inside an existing selection to move its pixels |
 | Selection transforms | Available | Copy/paste selected regions and flip them horizontally or vertically; operations are undoable |
 | Mirror painting | Available | Optional UV-aware bilateral symmetry for brush, eraser, and shape strokes across matching body parts and faces, including Classic and Slim arm layouts |
-| Brush size | Available | Adjustable 1–8 px square footprint for brush and eraser; also controls outline thickness for line and shape tools |\n| Line / rectangle / ellipse | Available | Drag-to-draw pixel-rasterized geometry with live preview; rectangle and ellipse support outline or filled mode |
+| Brush size | Available | Adjustable 1–8 px square footprint for brush and eraser; also controls outline thickness for line and shape tools |
+| Line / rectangle / ellipse | Available | Drag-to-draw pixel-rasterized geometry with live preview; rectangle and ellipse support outline or filled mode |
 | Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |
 | Import integrity | Available | Accepts 64 × 64 and legacy 64 × 32 textures; mirrors legacy limb faces into the modern left-limb UVs and rejects unsupported dimensions |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
@@ -313,7 +314,8 @@ Pictale/
 │   │   ├── skinValidation.ts # Model-aware texture validation
 │   │   ├── skinImport.ts     # Legacy texture conversion and size checks
 │   │   ├── skinSelection.ts  # Rectangle selection and pixel transforms
-│   │   └── skinSymmetry.ts   # UV-aware bilateral mirror mapping
+│   │   ├── skinSymmetry.ts   # UV-aware bilateral mirror mapping
+│   │   └── skinTools.ts      # Brush stamping and shape rasterization
 │   ├── App.tsx              # Editor workspace and interactions
 │   ├── main.tsx             # React application entry
 │   └── styles.css           # Application styling and responsive layout
