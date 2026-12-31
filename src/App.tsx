@@ -246,6 +246,30 @@ export default function App() {
   };
 
   const finishStroke = () => {
+    if (shapeDrag.current && strokePixels.current) {
+      const drag = shapeDrag.current;
+      rasterizeShape(drag.tool, drag.start, drag.end, shapeFilled, brushSize).forEach(point => {
+        if (!isPixelAllowed(point.x, point.y)) return;
+        const index = point.y * SIZE + point.x;
+        strokePixels.current![index] = color;
+        if (mirrorPainting) {
+          const mirrored = getMirroredSkinPixel(point.x, point.y, model);
+          if (mirrored) {
+            const face = getSkinUvFaceAt(mirrored.x, mirrored.y, model);
+            if (face && (activeLayer === "All" || face.layer === activeLayer.toLowerCase())) {
+              strokePixels.current![mirrored.y * SIZE + mirrored.x] = color;
+            }
+          }
+        }
+      });
+      const changed = strokePixels.current.some((pixel, index) => pixel !== strokeStartSnapshot.current?.[index]);
+      if (changed) {
+        setPixels([...strokePixels.current]);
+        strokeChanged.current = true;
+      }
+      shapeDrag.current = null;
+      setShapePreview(null);
+    }
     if (drawing.current && strokeChanged.current && strokeStartSnapshot.current) {
       setHistory(stack => [...stack.slice(-29), strokeStartSnapshot.current!]);
       setFuture([]);
@@ -276,6 +300,17 @@ export default function App() {
     }
     if (tool === "fill" || tool === "eyedropper") {
       paintAt(event);
+      return;
+    }
+    if (tool === "line" || tool === "rectangle" || tool === "ellipse") {
+      const point = getPoint(event);
+      shapeDrag.current = { tool, start: point, end: point };
+      setShapePreview({ tool, start: point, end: point });
+      strokeStartSnapshot.current = [...pixels];
+      drawing.current = true;
+      strokePixels.current = [...pixels];
+      strokeChanged.current = false;
+      event.currentTarget.setPointerCapture(event.pointerId);
       return;
     }
     strokeStartSnapshot.current = [...pixels];
@@ -426,6 +461,9 @@ export default function App() {
     { id: "fill" as Tool, icon: PaintBucket, label: "Fill" },
     { id: "eyedropper" as Tool, icon: Pipette, label: "Eyedropper" },
     { id: "select" as Tool, icon: Scan, label: "Select" },
+    { id: "line" as Tool, icon: Minus, label: "Line" },
+    { id: "rectangle" as Tool, icon: Square, label: "Rectangle" },
+    { id: "ellipse" as Tool, icon: Circle, label: "Ellipse" },
   ];
 
   return (
@@ -457,7 +495,7 @@ export default function App() {
         </aside>
         <section className="editor-panel panel">
           <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><div className="layer-filter" aria-label="Editing layer">{(["All", "Base", "Outer"] as const).map(layer => <button key={layer} className={activeLayer === layer ? "selected" : ""} onClick={() => setActiveLayer(layer)} aria-pressed={activeLayer === layer}>{layer}</button>)}</div><select className="uv-select" aria-label="UV body part" value={activePart} onChange={event => setActivePart(event.target.value as "All" | SkinPart)}><option value="All">All parts</option>{SKIN_PARTS.map(part => <option key={part} value={part}>{part}</option>)}</select><select className="uv-select" aria-label="UV face" value={activeFace} onChange={event => setActiveFace(event.target.value as "All" | SkinFace)}><option value="All">All faces</option>{SKIN_FACES.map(face => <option key={face} value={face}>{face}</option>)}</select><button className={showUvGuide ? "uv-toggle active" : "uv-toggle"} onClick={() => setShowUvGuide(value => !value)} aria-pressed={showUvGuide}>UV Guide</button><button className={mirrorPainting ? "uv-toggle active" : "uv-toggle"} onClick={() => setMirrorPainting(value => !value)} aria-pressed={mirrorPainting} title="Mirror brush and eraser strokes across the character centerline">Mirror {mirrorPainting ? "On" : "Off"}</button><button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
-          <div className="canvas-stage"><div className="canvas-wrap" style={{ width: `min(100%, ${zoom * 64}px)` }}><div className="checkerboard"><canvas ref={canvasRef} width={512} height={512} onPointerDown={beginStroke} onPointerMove={event => { if (tool === "select" && selectionDrag.current) updateSelectionDrag(event); else if (drawing.current) paintAt(event); }} onPointerUp={event => { if (tool === "select") finishSelectionDrag(event); else finishStroke(); }} onPointerCancel={event => { if (tool === "select") selectionDrag.current = null; else finishStroke(); }}/></div></div></div>
+          <div className="canvas-stage"><div className="canvas-wrap" style={{ width: `min(100%, ${zoom * 64}px)` }}><div className="checkerboard"><canvas ref={canvasRef} width={512} height={512} onPointerDown={beginStroke} onPointerMove={event => { if (tool === "select" && selectionDrag.current) updateSelectionDrag(event); else if (shapeDrag.current) { const end = getPoint(event); shapeDrag.current.end = end; setShapePreview({ ...shapeDrag.current }); } else if (drawing.current) paintAt(event); }} onPointerUp={event => { if (tool === "select") finishSelectionDrag(event); else { if (shapeDrag.current) { shapeDrag.current.end = getPoint(event); setShapePreview({ ...shapeDrag.current }); } finishStroke(); } }} onPointerCancel={event => { if (tool === "select") selectionDrag.current = null; else { shapeDrag.current = null; setShapePreview(null); finishStroke(); } }}/></div></div></div>
           <div className="canvas-footer"><span><MousePointer2 size={14}/> {tool[0].toUpperCase() + tool.slice(1)} tool</span><span>64 × 64 px</span><button onClick={() => { commitPixels(blankTexture()); setNotice("Canvas cleared"); }}><RotateCcw size={14}/> Clear canvas</button></div>
         </section>
         <section className="preview-panel panel">
