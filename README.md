@@ -144,9 +144,9 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | PNG export | Available | Exports a 64 × 64 texture with transparency |
 | Texture import | Available | Imports PNG, JPG, or WebP and scales it to 64 × 64 |
 | Classic / Slim selector | Available | Switches the actual preview arm geometry |
-| Skin UV atlas definitions | Available | 12 mapped base/outer body-part regions for the 64 × 64 layout |
-| UV Guide overlay | Available | Toggleable region outlines and labels on the texture canvas |
-| Base / Outer paint modes | Available | Restricts canvas tools to mapped regions for the selected texture layer |
+| Skin UV atlas definitions | Available | Face-level UV rectangles for six faces across six body parts and two texture layers |
+| UV Guide overlay | Available | Per-face outlines and labels, with selected part/face highlighting |
+| Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |\n| Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
@@ -343,7 +343,7 @@ The roadmap is organized by dependencies: establish reliable skin data and editi
 | :---: | --- | --- |
 | 01 | Foundation | App shell, tooling, initial canvas |
 | 02 | Core Editor | Reliable pixel operations, import, history, export |
-| 03 | Skin Core + 3D | UV atlas definitions and UV Guide overlay; validation and deeper UV editing remain in progress |
+| 03 | Skin Core + 3D | Face-level UV atlas and selection; validation and per-face viewport remain in progress |
 | 04 | Advanced Editing | Layers, selection, symmetry, editing quality |
 | 05 | Color Studio | Palettes, ramps, color operations |
 | 06 | Style Engine | Shading rules and style presets |
