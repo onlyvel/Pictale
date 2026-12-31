@@ -142,7 +142,7 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Hex color input | Available | Direct color value entry |
 | Undo / redo | Available | In-memory history, grouped by brush/eraser stroke |
 | PNG export | Available | Exports a 64 × 64 texture with transparency |\n| Texture import | Available | Imports PNG, JPG, or WebP and scales it to 64 × 64 |
-| Classic / Slim selector | Available | Switches the actual preview arm geometry |
+| Classic / Slim selector | Available | Switches the actual preview arm geometry |\n| Skin UV atlas definitions | Available | 12 mapped base/outer body-part regions for the 64 × 64 layout |\n| UV Guide overlay | Available | Toggleable region outlines and labels on the texture canvas |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
@@ -153,7 +153,7 @@ A control appearing in the interface does not mean its underlying system is comp
 
 ---
 
-## Image-to-Skin: technical direction
+## Skin UV atlas\n\nThe editor includes the standard 64 × 64 Java skin atlas regions for the head, body, both arms, and both legs. Each body part has a base region and a corresponding outer region (hat, jacket, sleeves, and pants). The UV Guide toggle outlines these regions directly over the canvas; solid outlines identify base regions and dashed outlines identify outer regions. Classic and Slim share the atlas placement, while the renderer applies the selected arm geometry.\n\nThe guide is a region-level map, not yet a face-by-face UV paint mode. Dedicated base/outer layer editing, region selection, and UV-aware painting remain future work.\n\n## Image-to-Skin: technical direction
 
 The AI workflow is planned as a sequence of specialized stages. The goal is to create a texture that is both visually recognizable and structurally valid—not just shrink a reference image.
 
@@ -333,7 +333,7 @@ The roadmap is organized by dependencies: establish reliable skin data and editi
 | :---: | --- | --- |
 | 01 | Foundation | App shell, tooling, initial canvas |
 | 02 | Core Editor | Reliable pixel operations, import, history, export |
-| 03 | Skin Core + 3D | UV definitions, validation, Classic / Slim renderer |
+| 03 | Skin Core + 3D | UV atlas definitions and UV Guide overlay; validation and deeper UV editing remain in progress |
 | 04 | Advanced Editing | Layers, selection, symmetry, editing quality |
 | 05 | Color Studio | Palettes, ramps, color operations |
 | 06 | Style Engine | Shading rules and style presets |
