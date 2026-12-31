@@ -145,7 +145,7 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Classic / Slim selector | UI only | Does not yet change a real 3D model |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Placeholder | Not a live 3D renderer |
-| Save / project persistence | Not implemented | Current work is local and not autosaved |
+| Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
 
 ### What “done” means here
 
