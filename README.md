@@ -151,7 +151,10 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Skin UV atlas definitions | Available | Face-level UV rectangles for six faces across six body parts and two texture layers |
 | UV Guide overlay | Available | Per-face outlines and labels, with selected part/face highlighting |
 | Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |
-| Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |\n| Rectangle selection | Available | Drag to select a rectangular texture region; drag inside an existing selection to move its pixels |\n| Selection transforms | Available | Copy/paste selected regions and flip them horizontally or vertically; operations are undoable |
+| Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
+| Rectangle selection | Available | Drag to select a rectangular texture region; drag inside an existing selection to move its pixels |
+| Selection transforms | Available | Copy/paste selected regions and flip them horizontally or vertically; operations are undoable |
+| Mirror painting | Available | Optional UV-aware bilateral symmetry for brush and eraser strokes across matching body parts and faces, including Classic and Slim arm layouts |
 | Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |
 | Import integrity | Available | Accepts 64 × 64 and legacy 64 × 32 textures; mirrors legacy limb faces into the modern left-limb UVs and rejects unsupported dimensions |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
@@ -170,7 +173,7 @@ The editor maps all six faces (Top, Bottom, Right, Front, Left, Back) for the he
 
 The UV Guide draws face-level outlines directly on the texture canvas. Solid outlines identify base faces and dashed outlines identify outer faces. Select a body part and face to highlight the corresponding UV rectangles and constrain brush, eraser, bucket fill, and eyedropper operations to that selection. The All, Base, and Outer layer modes work alongside face selection. Rectangle selection operates on the full texture atlas so it can cover arbitrary regions; moving, copying, pasting, and flipping preserve pixel values and transparency.
 
-Classic and Slim share atlas placement, but Slim arm top, bottom, front, and back faces use three texels instead of four. The unused fourth columns are excluded from those face selections. The editor currently offers UV selection on the 2D atlas; the 3D preview is used to inspect how the texture wraps around the character.
+Classic and Slim share atlas placement, but Slim arm top, bottom, front, and back faces use three texels instead of four. The unused fourth columns are excluded from those face selections. Mirror painting can be toggled from the canvas toolbar. It maps each painted UV pixel to the corresponding opposite-side face, reverses the face-local horizontal coordinate, and pairs right/left arms and legs. Head and body faces mirror across their own UV face pairs. The symmetry mapping is model-aware and supports Classic and Slim arm widths. Mirror painting applies to brush and eraser strokes; bucket fill and selection transforms remain independent.
 
 ## Image-to-Skin: technical direction
 
@@ -359,7 +362,7 @@ The roadmap is organized by dependencies: establish reliable skin data and editi
 | 01 | Foundation | App shell, tooling, initial canvas |
 | 02 | Core Editor | Reliable pixel operations, import, history, export |
 | 03 | Skin Core + 3D | Face-level UV atlas, selection, and initial texture validation; per-face 3D viewport remains in progress |
-| 04 | Advanced Editing | Layers, selection, symmetry, editing quality |
+| 04 | Advanced Editing | Layers, selection transforms, symmetry painting, editing quality |
 | 05 | Color Studio | Palettes, ramps, color operations |
 | 06 | Style Engine | Shading rules and style presets |
 | 07 | Image to Skin | Guided generation workflow |
