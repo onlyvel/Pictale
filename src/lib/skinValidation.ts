@@ -14,7 +14,8 @@ export type SkinValidationResult = {
   issues: SkinValidationIssue[];
 };
 
-const isVisible = (pixel: string) => pixel !== "transparent" && !/rgba?\\([^)]*,\\s*0(?:\\.0+)?\\s*\\)$/.test(pixel);
+const isVisible = (pixel: string) => pixel !== "transparent" && !pixel.endsWith(", 0.000)");
+const isOpaque = (pixel: string) => isVisible(pixel) && (!pixel.startsWith("rgba(") || pixel.endsWith(", 1.000)"));
 
 export function validateSkin(
   pixels: readonly string[],
