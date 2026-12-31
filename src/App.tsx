@@ -10,7 +10,7 @@ const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6
 type Tool = "brush" | "eraser" | "eyedropper" | "fill";
 const blankTexture = () => Array.from({ length: SIZE * SIZE }, () => "transparent");
 const toHex = (value: string) => {
-  const match = value.match(/^rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+  const match = value.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
   return match ? "#" + match.slice(1, 4).map(part => Number(part).toString(16).padStart(2, "0")).join("") : value;
 };
 
@@ -19,7 +19,8 @@ export default function App() {
   const importRef = useRef<HTMLInputElement>(null);
   const [pixels, setPixels] = useState<string[]>(blankTexture);
   const [tool, setTool] = useState<Tool>("brush");
-  const [color, setColor] = useState(PALETTE[7]);\n  const [hexInput, setHexInput] = useState(PALETTE[7]);
+  const [color, setColor] = useState(PALETTE[7]);
+  const [hexInput, setHexInput] = useState(PALETTE[7]);
   const [zoom, setZoom] = useState(8);
   const [activeStyle, setActiveStyle] = useState("Overshading");
   const [model, setModel] = useState<"Classic" | "Slim">("Classic");
@@ -28,7 +29,8 @@ export default function App() {
   const [notice, setNotice] = useState("Ready to create");
   const drawing = useRef(false);
   const strokePixels = useRef<string[] | null>(null);
-  const strokeChanged = useRef(false);\n  const strokeStartSnapshot = useRef<string[] | null>(null);
+  const strokeChanged = useRef(false);
+  const strokeStartSnapshot = useRef<string[] | null>(null);
 
   const commitPixels = useCallback((next: string[]) => {
     setPixels(current => {
