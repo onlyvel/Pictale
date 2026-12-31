@@ -25,7 +25,7 @@ type BoxUv = {
 
 const createBoxFaces = ({ part, layer, x, y, width, height, depth }: BoxUv): SkinUvFace[] => {
   const add = (face: SkinFace, faceX: number, faceY: number, faceWidth: number, faceHeight: number): SkinUvFace => ({
-    id: `${layer}-${part.toLowerCase().replaceAll(" ", "-")}-${face.toLowerCase()}`,
+    id: `${layer}-${part.toLowerCase().replace(/ /g, "-")}-${face.toLowerCase()}`,
     part, layer, face, x: faceX, y: faceY, width: faceWidth, height: faceHeight,
   });
 
