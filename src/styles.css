@@ -37,3 +37,6 @@
 .brush-size-control input{width:64px;accent-color:#8170df;cursor:pointer}
 .brush-size-control strong{min-width:24px;color:#6252c1;font-size:10px}
 @media(max-width:700px){.brush-size-control{padding:5px 6px;gap:4px;font-size:9px}.brush-size-control input{width:48px}}
+
+/* Color Studio */
+.palette-add-row{display:flex;gap:7px}.palette-add-row input{width:92px;min-width:0;border:1px solid #e9e9ed;border-radius:8px;padding:8px 9px;color:#55515f;font:600 11px "DM Sans",sans-serif}.palette-add-row .button{padding:8px 10px;font-size:10px}.ramp-heading{display:flex;align-items:center;justify-content:space-between;color:#66616f;font-size:10px}.text-action{border:0;background:none;color:#7665d2;font-size:10px;font-weight:700;padding:4px}.ramp-swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.ramp-swatches button{height:30px;border:1px solid #00000012;border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff20}.settings-panel .swatches{grid-template-columns:repeat(8,minmax(0,1fr));max-height:116px;overflow-y:auto;padding:2px}
