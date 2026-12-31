@@ -12,6 +12,7 @@ import { convertLegacySkinData, isSupportedSkinDimensions } from "./lib/skinImpo
 import { copySelection, flipSelection, moveSelection, normalizeSelection, pasteSelection, type PixelClipboard, type SelectionRect } from "./lib/skinSelection";
 import { getMirroredSkinPixel } from "./lib/skinSymmetry";
 import { rasterizeShape, stampBrush, type ShapeTool, type RasterPoint } from "./lib/skinTools";
+import { generateHueShiftRamp, isValidHex, replaceExactColor } from "./lib/colorStudio";
 
 const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
@@ -45,6 +46,9 @@ export default function App() {
   const [pixels, setPixels] = useState<string[]>(() => initialProject?.pixels ?? blankTexture());
   const [tool, setTool] = useState<Tool>("brush");
   const [color, setColor] = useState(initialProject?.color ?? PALETTE[7]);
+  const [customPalette, setCustomPalette] = useState<string[]>(() => { try { const v=JSON.parse(localStorage.getItem("pictale:palette:v1")??"[]"); return Array.isArray(v)?v.filter((x):x is string=>typeof x==="string"&&/^#[0-9a-fA-F]{6}$/.test(x)).slice(0,48):[]; } catch { return []; } });
+  const [paletteDraft,setPaletteDraft]=useState("#8b78e8");
+  const [rampColors,setRampColors]=useState<string[]>(()=>generateHueShiftRamp(initialProject?.color??PALETTE[7]).colors);
   const [hexInput, setHexInput] = useState(initialProject?.color ?? PALETTE[7]);
   const [zoom, setZoom] = useState(8);
   const [showUvGuide, setShowUvGuide] = useState(false);
@@ -81,6 +85,11 @@ export default function App() {
     }, 350);
     return () => window.clearTimeout(timer);
   }, [pixels, color, model]);
+
+  useEffect(()=>{try{localStorage.setItem("pictale:palette:v1",JSON.stringify(customPalette));}catch{setNotice("Palette storage unavailable");}},[customPalette]);
+  const addPaletteColor=()=>{const v=paletteDraft.toLowerCase();if(!isValidHex(v)){setNotice("Enter a valid #RRGGBB color");return;}setCustomPalette(a=>a.includes(v)?a:[...a,v].slice(-48));setColor(v);setHexInput(v);setNotice("Color added to custom palette");};
+  const addRampToPalette=()=>{setCustomPalette(a=>[...new Set([...a,...rampColors])].slice(-48));setNotice("Hue-shift ramp added to palette");};
+  const applyRampColor=(target:string)=>{commitPixels(replaceExactColor(pixels,color,target));setColor(target);setHexInput(target);setNotice("Selected color replaced across texture");};
 
   const saveProject = () => {
     try {
@@ -504,7 +513,7 @@ export default function App() {
           <div className="preview-footer"><span><Layers2 size={15}/> {model} model</span><span>Live 3D · skin texture</span></div>
         </section>
         <aside className="settings-panel panel">
-          <div className="settings-section"><div className="section-title"><div><span className="eyebrow">COLOR STUDIO</span><h2>Color palette</h2></div><SlidersHorizontal size={18}/></div><div className="swatches">{PALETTE.map(swatch => <button key={swatch} className={color === swatch ? "swatch active" : "swatch"} style={{ background: swatch }} onClick={() => { setColor(swatch); setHexInput(swatch); setTool("brush"); }} aria-label={`Select ${swatch}`}/>)}</div><div className="color-input"><span className="color-chip" style={{ background: color }}/><input value={hexInput} onChange={event => { const value = event.target.value; setHexInput(value); if (/^#[0-9a-fA-F]{6}$/.test(value)) setColor(value.toLowerCase()); }} aria-label="Selected color" maxLength={7}/><span className="hex-label">HEX</span></div></div>
+          <div className="settings-section"><div className="section-title"><div><span className="eyebrow">COLOR STUDIO</span><h2>Color palette</h2></div><SlidersHorizontal size={18}/></div><div className="swatches">{[...PALETTE,...customPalette].map((swatch,index) => <button key={`${swatch}-${index}`} className={color === swatch ? "swatch active" : "swatch"} style={{ background: swatch }} onClick={() => { setColor(swatch); setHexInput(swatch); setTool("brush"); }} aria-label={`Select ${swatch}`}/>)}</div><div className="color-input"><span className="color-chip" style={{ background: color }}/><input value={hexInput} onChange={event => { const value = event.target.value; setHexInput(value); if (/^#[0-9a-fA-F]{6}$/.test(value)) setColor(value.toLowerCase()); }} aria-label="Selected color" maxLength={7}/><span className="hex-label">HEX</span></div><div className="palette-add-row"><input value={paletteDraft} onChange={event=>setPaletteDraft(event.target.value)} aria-label="New palette color" maxLength={7}/><button className="button secondary" onClick={addPaletteColor}>Add color</button></div><div className="ramp-heading"><strong>Hue-shift ramp</strong><button className="text-action" onClick={()=>setRampColors(generateHueShiftRamp(color,5).colors)}>Generate</button></div><div className="ramp-swatches">{rampColors.map((swatch,index)=><button key={`${swatch}-${index}`} style={{background:swatch}} title={`${swatch} · replace selected color`} onClick={()=>applyRampColor(swatch)} aria-label={`Replace selected color with ${swatch}`}/>)}</div><button className="button secondary full" onClick={addRampToPalette}>Add ramp to palette</button></div></div>
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">STYLE ENGINE</span><h2>Shading style</h2></div><Sparkles size={18}/></div><div className="style-list">{["Overshading", "Hive-inspired", "Hue Shifting", "Pillow Shading"].map(style => <button key={style} className={activeStyle === style ? "style-option active" : "style-option"} onClick={() => setActiveStyle(style)}><span>{style}</span>{activeStyle === style && <span className="check">Selected</span>}</button>)}</div><p className="helper-copy">Style presets are UI selections only; the shading engine is not implemented yet.</p></div>
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">PROJECT</span><h2>Skin settings</h2></div></div><div className="setting-row"><span>Resolution</span><strong>64 × 64</strong></div><div className="setting-row"><span>Model</span><strong>{model}</strong></div><div className="setting-row"><span>Outer layer</span><strong>Enabled · preview only</strong></div></div>
           <div className="settings-section validation-section">
