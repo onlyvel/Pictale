@@ -159,9 +159,11 @@ A control appearing in the interface does not mean its underlying system is comp
 
 ## Skin UV atlas
 
-The editor includes the standard 64 × 64 Java skin atlas regions for the head, body, both arms, and both legs. Each body part has a base region and a corresponding outer region (hat, jacket, sleeves, and pants). The UV Guide toggle outlines these regions directly over the canvas; solid outlines identify base regions and dashed outlines identify outer regions. The layer selector offers All, Base, and Outer modes. Base and Outer modes restrict brush, eraser, fill, and eyedropper interactions to the matching mapped UV regions, preventing accidental edits to the other layer or unused atlas space. Classic and Slim share the atlas placement, while the renderer applies the selected arm geometry.
+The editor maps all six faces (Top, Bottom, Right, Front, Left, Back) for the head, body, both arms, and both legs across both base and outer layers. Every face has an individual zero-based texture rectangle based on the [Minecraft skin technical specification](https://github.com/minotar/skin-spec).
 
-The guide is a region-level map, not yet a face-by-face UV paint mode. Dedicated per-face UV selection and layer compositing controls remain future work.
+The UV Guide draws face-level outlines directly on the texture canvas. Solid outlines identify base faces and dashed outlines identify outer faces. Select a body part and face to highlight the corresponding UV rectangles and constrain brush, eraser, bucket fill, and eyedropper operations to that selection. The All, Base, and Outer layer modes work alongside face selection.
+
+Classic and Slim share atlas placement, but Slim arm top, bottom, front, and back faces use three texels instead of four. The unused fourth columns are excluded from those face selections. The editor currently offers UV selection on the 2D atlas; the 3D preview is used to inspect how the texture wraps around the character.
 
 ## Image-to-Skin: technical direction
 
