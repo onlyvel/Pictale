@@ -65,8 +65,12 @@ export const SKIN_FACES: SkinFace[] = ["Top", "Bottom", "Right", "Front", "Left"
 export const getSkinUvFaces = (model: "Classic" | "Slim" = "Classic"): SkinUvFace[] => {
   return boxes.flatMap(box => {
     const isArm = box.part === "Right arm" || box.part === "Left arm";
-    const width = isArm && model === "Slim" ? 3 : box.width;
-    return createBoxFaces({ ...box, width });
+    return createBoxFaces(box).map(face => {
+      if (isArm && model === "Slim" && ["Top", "Bottom", "Front", "Back"].includes(face.face)) {
+        return { ...face, width: 3 };
+      }
+      return face;
+    });
   });
 };
 
