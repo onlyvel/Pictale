@@ -304,7 +304,8 @@ Pictale/
 │   │   └── SkinPreview.tsx  # Live 3D skin renderer
 │   ├── lib/
 │   │   ├── skinUv.ts        # Face-level 64 × 64 UV definitions
-│   │   └── skinValidation.ts # Model-aware texture validation
+│   │   ├── skinValidation.ts # Model-aware texture validation
+│   │   └── skinImport.ts    # Legacy texture conversion and size checks
 │   ├── App.tsx              # Editor workspace and interactions
 │   ├── main.tsx             # React application entry
 │   └── styles.css           # Application styling and responsive layout
