@@ -2,16 +2,17 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type Pointe
 import {
   Brush, Eraser, Pipette, PaintBucket, Undo2, Redo2, Download,
   Save, Sparkles, Layers2, Grid2X2, ZoomIn, ZoomOut, RotateCcw,
-  SlidersHorizontal, ImagePlus, MousePointer2
+  SlidersHorizontal, ImagePlus, MousePointer2, Scan, Copy, FlipHorizontal, FlipVertical, ClipboardPaste
 } from "lucide-react";
 import SkinPreview from "./components/SkinPreview";
 import { getSkinUvFaceAt, getSkinUvFaces, SKIN_FACES, SKIN_PARTS, type SkinFace, type SkinPart } from "./lib/skinUv";
 import { validateSkin, type SkinValidationResult } from "./lib/skinValidation";
 import { convertLegacySkinData, isSupportedSkinDimensions } from "./lib/skinImport";
+import { copySelection, flipSelection, moveSelection, normalizeSelection, pasteSelection, type PixelClipboard, type SelectionRect } from "./lib/skinSelection";
 
 const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
-type Tool = "brush" | "eraser" | "eyedropper" | "fill";
+type Tool = "brush" | "eraser" | "eyedropper" | "fill" | "select";
 const blankTexture = () => Array.from({ length: SIZE * SIZE }, () => "transparent");
 const PROJECT_KEY = "pictale:local-project:v1";
 type SavedProject = { pixels: string[]; color: string; model: "Classic" | "Slim" };
@@ -48,7 +49,7 @@ export default function App() {
   const [activePart, setActivePart] = useState<"All" | SkinPart>("All");
   const [activeFace, setActiveFace] = useState<"All" | SkinFace>("All");
   const [activeStyle, setActiveStyle] = useState("Overshading");
-  const [validation, setValidation] = useState<SkinValidationResult | null>(null);
+  const [validation, setValidation] = useState<SkinValidationResult | null>(null);\n  const [selection, setSelection] = useState<SelectionRect | null>(null);\n  const [clipboard, setClipboard] = useState<PixelClipboard | null>(null);\n  const selectionDrag = useRef<{ start: { x: number; y: number }; origin: SelectionRect | null; moving: boolean; snapshot: string[] } | null>(null);
 
   const [history, setHistory] = useState<string[][]>([]);
   const [future, setFuture] = useState<string[][]>([]);
@@ -144,7 +145,7 @@ export default function App() {
       ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, canvas.height); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(canvas.width, p); ctx.stroke();
     }
-    if (showUvGuide) {
+    if (selection) {\n      ctx.save();\n      ctx.strokeStyle = "#7c68e8"; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);\n      ctx.strokeRect(selection.x * cell + 1, selection.y * cell + 1, selection.width * cell - 2, selection.height * cell - 2);\n      ctx.restore();\n    }\n    if (showUvGuide) {
       getSkinUvFaces(model).forEach(face => {
         const x = face.x * cell;
         const y = face.y * cell;
@@ -171,7 +172,7 @@ export default function App() {
         ctx.restore();
       });
     }
-  }, [pixels, showUvGuide, model, activePart, activeFace, activeLayer]);
+  }, [pixels, showUvGuide, model, activePart, activeFace, activeLayer, selection]);
 
   const paintAt = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -222,7 +223,7 @@ export default function App() {
     paintAt(event);
   };
 
-  const undo = () => {
+  const updateSelectionDrag = (event: PointerEvent<HTMLCanvasElement>) => {\n    const drag = selectionDrag.current;\n    if (!drag) return;\n    const point = getPoint(event);\n    if (drag.moving && drag.origin) {\n      const dx = point.x - drag.start.x, dy = point.y - drag.start.y;\n      const x = Math.max(0, Math.min(64 - drag.origin.width, drag.origin.x + dx));\n      const y = Math.max(0, Math.min(64 - drag.origin.height, drag.origin.y + dy));\n      setSelection({ ...drag.origin, x, y });\n    } else setSelection(normalizeSelection(drag.start, point));\n  };\n\n  const finishSelectionDrag = (event: PointerEvent<HTMLCanvasElement>) => {\n    const drag = selectionDrag.current;\n    if (!drag) return;\n    if (drag.moving && drag.origin) {\n      const point = getPoint(event);\n      const dx = point.x - drag.start.x, dy = point.y - drag.start.y;\n      if (dx || dy) {\n        const result = moveSelection(drag.snapshot, drag.origin, dx, dy);\n        commitPixels(result.pixels); setSelection(result.selection); setNotice("Selection moved");\n      }\n    } else setSelection(normalizeSelection(drag.start, getPoint(event)));\n    selectionDrag.current = null;\n  };\n\n  const copySelected = () => { if (!selection) return; setClipboard(copySelection(pixels, selection)); setNotice("Selection copied"); };\n  const flipSelected = (axis: "horizontal" | "vertical") => { if (!selection) return; commitPixels(flipSelection(pixels, selection, axis)); setNotice(axis === "horizontal" ? "Selection flipped horizontally" : "Selection flipped vertically"); };\n  const pasteSelected = () => { if (!clipboard) return; const target = selection ?? { x: 0, y: 0, width: clipboard.width, height: clipboard.height }; const next = pasteSelection(pixels, clipboard, target.x, target.y); commitPixels(next); setSelection({ x: target.x, y: target.y, width: clipboard.width, height: clipboard.height }); setNotice("Selection pasted"); };\n\n  const undo = () => {
     if (!history.length) return;
     setFuture(stack => [pixels, ...stack]);
     setPixels(history[history.length - 1]);
@@ -330,7 +331,7 @@ export default function App() {
     { id: "brush" as Tool, icon: Brush, label: "Brush" },
     { id: "eraser" as Tool, icon: Eraser, label: "Eraser" },
     { id: "fill" as Tool, icon: PaintBucket, label: "Fill" },
-    { id: "eyedropper" as Tool, icon: Pipette, label: "Eyedropper" },
+    { id: "eyedropper" as Tool, icon: Pipette, label: "Eyedropper" },\n    { id: "select" as Tool, icon: Scan, label: "Select" },
   ];
 
   return (
@@ -349,14 +350,14 @@ export default function App() {
       <section className="workspace">
         <aside className="tool-rail panel">
           <div className="rail-group">{tools.map(({ id, icon: Icon, label }) => <button key={id} className={tool === id ? "tool-button selected" : "tool-button"} title={label} aria-label={label} onClick={() => setTool(id)}><Icon size={19}/></button>)}</div>
-          <div className="rail-divider"/>
+          <div className="rail-divider"/>\n          <div className="selection-actions" aria-label="Selection operations">\n            <button className="tool-button" title="Copy selection" aria-label="Copy selection" onClick={copySelected} disabled={!selection}><Copy size={17}/></button>\n            <button className="tool-button" title="Flip horizontal" aria-label="Flip horizontal" onClick={() => flipSelected("horizontal")} disabled={!selection}><FlipHorizontal size={17}/></button>\n            <button className="tool-button" title="Flip vertical" aria-label="Flip vertical" onClick={() => flipSelected("vertical")} disabled={!selection}><FlipVertical size={17}/></button>\n            <button className="tool-button" title="Paste selection" aria-label="Paste selection" onClick={pasteSelected} disabled={!clipboard}><ClipboardPaste size={17}/></button>\n          </div>
           <button className="tool-button" title="Undo" aria-label="Undo" onClick={undo} disabled={!history.length}><Undo2 size={19}/></button>
           <button className="tool-button" title="Redo" aria-label="Redo" onClick={redo} disabled={!future.length}><Redo2 size={19}/></button>
           <div className="rail-bottom"><Grid2X2 size={17}/><span>64²</span></div>
         </aside>
         <section className="editor-panel panel">
           <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><div className="layer-filter" aria-label="Editing layer">{(["All", "Base", "Outer"] as const).map(layer => <button key={layer} className={activeLayer === layer ? "selected" : ""} onClick={() => setActiveLayer(layer)} aria-pressed={activeLayer === layer}>{layer}</button>)}</div><select className="uv-select" aria-label="UV body part" value={activePart} onChange={event => setActivePart(event.target.value as "All" | SkinPart)}><option value="All">All parts</option>{SKIN_PARTS.map(part => <option key={part} value={part}>{part}</option>)}</select><select className="uv-select" aria-label="UV face" value={activeFace} onChange={event => setActiveFace(event.target.value as "All" | SkinFace)}><option value="All">All faces</option>{SKIN_FACES.map(face => <option key={face} value={face}>{face}</option>)}</select><button className={showUvGuide ? "uv-toggle active" : "uv-toggle"} onClick={() => setShowUvGuide(value => !value)} aria-pressed={showUvGuide}>UV Guide</button><button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
-          <div className="canvas-stage"><div className="canvas-wrap" style={{ width: `min(100%, ${zoom * 64}px)` }}><div className="checkerboard"><canvas ref={canvasRef} width={512} height={512} onPointerDown={beginStroke} onPointerMove={event => { if (drawing.current) paintAt(event); }} onPointerUp={finishStroke} onPointerCancel={finishStroke}/></div></div></div>
+          <div className="canvas-stage"><div className="canvas-wrap" style={{ width: `min(100%, ${zoom * 64}px)` }}><div className="checkerboard"><canvas ref={canvasRef} width={512} height={512} onPointerDown={beginStroke} onPointerMove={event => { if (tool === "select" && selectionDrag.current) updateSelectionDrag(event); else if (drawing.current) paintAt(event); }} onPointerUp={event => { if (tool === "select") finishSelectionDrag(event); else finishStroke(); }} onPointerCancel={event => { if (tool === "select") selectionDrag.current = null; else finishStroke(); }}/></div></div></div>
           <div className="canvas-footer"><span><MousePointer2 size={14}/> {tool[0].toUpperCase() + tool.slice(1)} tool</span><span>64 × 64 px</span><button onClick={() => { commitPixels(blankTexture()); setNotice("Canvas cleared"); }}><RotateCcw size={14}/> Clear canvas</button></div>
         </section>
         <section className="preview-panel panel">
