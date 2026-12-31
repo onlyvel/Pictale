@@ -145,7 +145,8 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Texture import | Available | Imports PNG, JPG, or WebP and scales it to 64 × 64 |
 | Classic / Slim selector | Available | Switches the actual preview arm geometry |
 | Skin UV atlas definitions | Available | 12 mapped base/outer body-part regions for the 64 × 64 layout |
-| UV Guide overlay | Available | Toggleable region outlines and labels on the texture canvas |\n| Base / Outer paint modes | Available | Restricts canvas tools to mapped regions for the selected texture layer |
+| UV Guide overlay | Available | Toggleable region outlines and labels on the texture canvas |
+| Base / Outer paint modes | Available | Restricts canvas tools to mapped regions for the selected texture layer |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
