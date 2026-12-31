@@ -79,7 +79,7 @@ A skin should be inspected as a character, not only as a flat texture.
 - Classic and Slim geometry support
 - Interactive orbit and zoom controls
 - Outer-layer rendering
-- Planned: validation feedback for mapping and transparency
+- Model-aware texture validation for base-layer alpha and pixels outside mapped UV faces
 
 ### 03 — Color Studio
 
@@ -150,7 +150,7 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Skin UV atlas definitions | Available | Face-level UV rectangles for six faces across six body parts and two texture layers |
 | UV Guide overlay | Available | Per-face outlines and labels, with selected part/face highlighting |
 | Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |
-| Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
+| Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |\n| Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
@@ -353,7 +353,7 @@ The roadmap is organized by dependencies: establish reliable skin data and editi
 | :---: | --- | --- |
 | 01 | Foundation | App shell, tooling, initial canvas |
 | 02 | Core Editor | Reliable pixel operations, import, history, export |
-| 03 | Skin Core + 3D | Face-level UV atlas and selection; validation and per-face viewport remain in progress |
+| 03 | Skin Core + 3D | Face-level UV atlas, selection, and initial texture validation; per-face 3D viewport remains in progress |
 | 04 | Advanced Editing | Layers, selection, symmetry, editing quality |
 | 05 | Color Studio | Palettes, ramps, color operations |
 | 06 | Style Engine | Shading rules and style presets |
