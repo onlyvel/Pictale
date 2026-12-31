@@ -67,15 +67,18 @@ The core workspace for pixel-level creation.
 - Palette selection and hexadecimal color input
 - Undo and redo
 - PNG texture export
-- Planned: selection, layers, symmetry, advanced brushes, and UV-aware editing
+- Face-level UV mapping across six body parts and both texture layers
+- Base / Outer editing modes and per-part/per-face selection
+- Planned: selection tools, symmetry, and advanced brushes
 
 ### 02 — Character Preview
 
 A skin should be inspected as a character, not only as a flat texture.
 
-- Planned: live 3D preview using the actual skin texture
-- Planned: Classic and Slim geometry support
-- Planned: orbit, zoom, lighting, and outer-layer inspection
+- Live 3D preview using the actual edited skin texture
+- Classic and Slim geometry support
+- Interactive orbit and zoom controls
+- Outer-layer rendering
 - Planned: validation feedback for mapping and transparency
 
 ### 03 — Color Studio
