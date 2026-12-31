@@ -31,12 +31,13 @@ const toHex = (value: string) => {
 };
 
 export default function App() {
-  const [initialProject] = useState(loadLocalProject);\n  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [initialProject] = useState(loadLocalProject);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const [pixels, setPixels] = useState<string[]>(() => initialProject?.pixels ?? blankTexture());
   const [tool, setTool] = useState<Tool>("brush");
-  const [color, setColor] = useState(PALETTE[7]);
-  const [hexInput, setHexInput] = useState(PALETTE[7]);
+  const [color, setColor] = useState(initialProject?.color ?? PALETTE[7]);
+  const [hexInput, setHexInput] = useState(initialProject?.color ?? PALETTE[7]);
   const [zoom, setZoom] = useState(8);
   const [activeStyle, setActiveStyle] = useState("Overshading");
   const [model, setModel] = useState<"Classic" | "Slim">(initialProject?.model ?? "Classic");
