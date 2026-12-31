@@ -162,6 +162,14 @@ export default function App() {
       ctx.strokeRect(selection.x * cell + 1, selection.y * cell + 1, selection.width * cell - 2, selection.height * cell - 2);
       ctx.restore();
     }
+    if (shapePreview) {
+      const previewPoints = rasterizeShape(shapePreview.tool, shapePreview.start, shapePreview.end, shapeFilled, brushSize);
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.fillStyle = color;
+      previewPoints.forEach(point => ctx.fillRect(point.x * cell, point.y * cell, cell, cell));
+      ctx.restore();
+    }
     if (showUvGuide) {
       getSkinUvFaces(model).forEach(face => {
         const x = face.x * cell;
@@ -189,7 +197,7 @@ export default function App() {
         ctx.restore();
       });
     }
-  }, [pixels, showUvGuide, model, activePart, activeFace, activeLayer, selection]);
+  }, [pixels, showUvGuide, model, activePart, activeFace, activeLayer, selection, shapePreview, shapeFilled, brushSize, color]);
 
   const paintAt = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -210,23 +218,27 @@ export default function App() {
     if (!drawing.current || !strokePixels.current) return;
 
     const nextColor = tool === "eraser" ? "transparent" : color;
+    const paintPoints = stampBrush({ x, y }, brushSize);
     let changed = false;
-    if (strokePixels.current[index] !== nextColor) {
-      strokePixels.current[index] = nextColor;
-      changed = true;
-    }
-    if (mirrorPainting) {
-      const mirrored = getMirroredSkinPixel(x, y, model);
-      if (mirrored && (mirrored.x !== x || mirrored.y !== y)) {
+    paintPoints.forEach(point => {
+      if (!isPixelAllowed(point.x, point.y)) return;
+      const pointIndex = point.y * SIZE + point.x;
+      if (strokePixels.current![pointIndex] !== nextColor) {
+        strokePixels.current![pointIndex] = nextColor;
+        changed = true;
+      }
+      if (mirrorPainting) {
+        const mirrored = getMirroredSkinPixel(point.x, point.y, model);
+        if (!mirrored || (mirrored.x === point.x && mirrored.y === point.y)) return;
         const mirroredFace = getSkinUvFaceAt(mirrored.x, mirrored.y, model);
         const mirrorAllowed = mirroredFace && (activeLayer === "All" || mirroredFace.layer === activeLayer.toLowerCase());
         const mirrorIndex = mirrored.y * SIZE + mirrored.x;
-        if (mirrorAllowed && strokePixels.current[mirrorIndex] !== nextColor) {
-          strokePixels.current[mirrorIndex] = nextColor;
+        if (mirrorAllowed && strokePixels.current![mirrorIndex] !== nextColor) {
+          strokePixels.current![mirrorIndex] = nextColor;
           changed = true;
         }
       }
-    }
+    });
     if (changed) {
       strokeChanged.current = true;
       setPixels([...strokePixels.current]);
