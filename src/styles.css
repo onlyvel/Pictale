@@ -12,3 +12,7 @@
 .layer-filter button{border:0;border-radius:5px;background:transparent;color:#85818f;padding:5px 6px;font-size:9px;font-weight:600}
 .layer-filter button.selected{background:#fff;color:#6757bd;box-shadow:0 1px 3px #24202b14}
 @media(max-width:700px){.layer-filter button{padding:5px 4px;font-size:8px}}
+
+.uv-select{min-width:76px;max-width:104px;border:1px solid #e8e5f5;background:#fff;color:#777080;border-radius:7px;padding:6px 7px;font-size:10px;font-weight:600;outline:none}
+.uv-select:focus{border-color:#8a79e5;box-shadow:0 0 0 2px #8a79e51c}
+@media(max-width:700px){.uv-select{min-width:0;max-width:82px;padding:6px 4px;font-size:9px}}
