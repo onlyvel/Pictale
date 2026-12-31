@@ -70,6 +70,8 @@ The core workspace for pixel-level creation.
 - Face-level UV mapping across six body parts and both texture layers
 - Base / Outer editing modes and per-part/per-face selection
 - Rectangle selection with drag-to-move, internal copy/paste, and horizontal/vertical flips
+- Advanced drawing tools: adjustable square brush/eraser, straight line, rectangle, and ellipse
+- Live shape previews with outline/filled rectangle and ellipse modes; shape strokes support UV filters, mirror painting, and grouped undo
 
 ### 02 — Character Preview
 
@@ -154,7 +156,7 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
 | Rectangle selection | Available | Drag to select a rectangular texture region; drag inside an existing selection to move its pixels |
 | Selection transforms | Available | Copy/paste selected regions and flip them horizontally or vertically; operations are undoable |
-| Mirror painting | Available | Optional UV-aware bilateral symmetry for brush and eraser strokes across matching body parts and faces, including Classic and Slim arm layouts |
+| Mirror painting | Available | Optional UV-aware bilateral symmetry for brush, eraser, and shape strokes across matching body parts and faces, including Classic and Slim arm layouts |\n| Brush size | Available | Adjustable 1–8 px square footprint for brush and eraser; also controls outline thickness for line and shape tools |\n| Line / rectangle / ellipse | Available | Drag-to-draw pixel-rasterized geometry with live preview; rectangle and ellipse support outline or filled mode |
 | Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |
 | Import integrity | Available | Accepts 64 × 64 and legacy 64 × 32 textures; mirrors legacy limb faces into the modern left-limb UVs and rejects unsupported dimensions |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
@@ -173,7 +175,7 @@ The editor maps all six faces (Top, Bottom, Right, Front, Left, Back) for the he
 
 The UV Guide draws face-level outlines directly on the texture canvas. Solid outlines identify base faces and dashed outlines identify outer faces. Select a body part and face to highlight the corresponding UV rectangles and constrain brush, eraser, bucket fill, and eyedropper operations to that selection. The All, Base, and Outer layer modes work alongside face selection. Rectangle selection operates on the full texture atlas so it can cover arbitrary regions; moving, copying, pasting, and flipping preserve pixel values and transparency.
 
-Classic and Slim share atlas placement, but Slim arm top, bottom, front, and back faces use three texels instead of four. The unused fourth columns are excluded from those face selections. Mirror painting can be toggled from the canvas toolbar. It maps each painted UV pixel to the corresponding opposite-side face, reverses the face-local horizontal coordinate, and pairs right/left arms and legs. Head and body faces mirror across their own UV face pairs. The symmetry mapping is model-aware and supports Classic and Slim arm widths. Mirror painting applies to brush and eraser strokes; bucket fill and selection transforms remain independent.
+Classic and Slim share atlas placement, but Slim arm top, bottom, front, and back faces use three texels instead of four. The unused fourth columns are excluded from those face selections. Mirror painting can be toggled from the canvas toolbar. It maps each painted UV pixel to the corresponding opposite-side face, reverses the face-local horizontal coordinate, and pairs right/left arms and legs. Head and body faces mirror across their own UV face pairs. The symmetry mapping is model-aware and supports Classic and Slim arm widths. Mirror painting applies to brush, eraser, line, rectangle, and ellipse strokes; bucket fill and selection transforms remain independent. Brush size ranges from 1–8 pixels and uses a square footprint. Line and outline tools use the selected stroke size. Rectangle and ellipse tools can switch between outline and filled rendering. Shape previews are shown while dragging, and each completed gesture is one undoable edit.
 
 ## Image-to-Skin: technical direction
 
