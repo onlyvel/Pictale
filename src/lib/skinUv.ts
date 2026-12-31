@@ -1,37 +1,92 @@
 export type SkinLayer = "base" | "outer";
+export type SkinPart = "Head" | "Body" | "Right arm" | "Left arm" | "Right leg" | "Left leg";
+export type SkinFace = "Top" | "Bottom" | "Right" | "Front" | "Left" | "Back";
 
-export type SkinUvRegion = {
+export type SkinUvFace = {
   id: string;
-  label: string;
-  part: "Head" | "Body" | "Right arm" | "Left arm" | "Right leg" | "Left leg";
+  part: SkinPart;
   layer: SkinLayer;
+  face: SkinFace;
   x: number;
   y: number;
   width: number;
   height: number;
 };
 
-// 64×64 Java skin atlas. Coordinates are zero-based from the top-left.
-export const SKIN_UV_REGIONS: SkinUvRegion[] = [
-  { id: "head-base", label: "HEAD", part: "Head", layer: "base", x: 0, y: 0, width: 32, height: 16 },
-  { id: "body-base", label: "BODY", part: "Body", layer: "base", x: 16, y: 16, width: 24, height: 16 },
-  { id: "right-arm-base", label: "R ARM", part: "Right arm", layer: "base", x: 40, y: 16, width: 16, height: 16 },
-  { id: "right-leg-base", label: "R LEG", part: "Right leg", layer: "base", x: 0, y: 16, width: 16, height: 16 },
-  { id: "left-arm-base", label: "L ARM", part: "Left arm", layer: "base", x: 32, y: 48, width: 16, height: 16 },
-  { id: "left-leg-base", label: "L LEG", part: "Left leg", layer: "base", x: 16, y: 48, width: 16, height: 16 },
-  { id: "head-outer", label: "HAT", part: "Head", layer: "outer", x: 32, y: 0, width: 32, height: 16 },
-  { id: "body-outer", label: "JACKET", part: "Body", layer: "outer", x: 16, y: 32, width: 24, height: 16 },
-  { id: "right-arm-outer", label: "R SLEEVE", part: "Right arm", layer: "outer", x: 40, y: 32, width: 16, height: 16 },
-  { id: "right-leg-outer", label: "R PANTS", part: "Right leg", layer: "outer", x: 0, y: 32, width: 16, height: 16 },
-  { id: "left-arm-outer", label: "L SLEEVE", part: "Left arm", layer: "outer", x: 48, y: 48, width: 16, height: 16 },
-  { id: "left-leg-outer", label: "L PANTS", part: "Left leg", layer: "outer", x: 0, y: 48, width: 16, height: 16 },
+type BoxUv = {
+  part: SkinPart;
+  layer: SkinLayer;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  depth: number;
+};
+
+const createBoxFaces = ({ part, layer, x, y, width, height, depth }: BoxUv): SkinUvFace[] => {
+  const add = (face: SkinFace, faceX: number, faceY: number, faceWidth: number, faceHeight: number): SkinUvFace => ({
+    id: `${layer}-${part.toLowerCase().replaceAll(" ", "-")}-${face.toLowerCase()}`,
+    part, layer, face, x: faceX, y: faceY, width: faceWidth, height: faceHeight,
+  });
+
+  // Standard Minecraft box net: top/bottom above a four-face side strip.
+  return [
+    add("Top", x + depth, y, width, depth),
+    add("Bottom", x + depth + width, y, width, depth),
+    add("Right", x, y + depth, depth, height),
+    add("Front", x + depth, y + depth, width, height),
+    add("Left", x + depth + width, y + depth, depth, height),
+    add("Back", x + depth + width + depth, y + depth, width, height),
+  ];
+};
+
+const boxes: BoxUv[] = [
+  { part: "Head", layer: "base", x: 0, y: 0, width: 8, height: 8, depth: 8 },
+  { part: "Body", layer: "base", x: 16, y: 16, width: 8, height: 12, depth: 4 },
+  { part: "Right arm", layer: "base", x: 40, y: 16, width: 4, height: 12, depth: 4 },
+  { part: "Left arm", layer: "base", x: 32, y: 48, width: 4, height: 12, depth: 4 },
+  { part: "Right leg", layer: "base", x: 0, y: 16, width: 4, height: 12, depth: 4 },
+  { part: "Left leg", layer: "base", x: 16, y: 48, width: 4, height: 12, depth: 4 },
+  { part: "Head", layer: "outer", x: 32, y: 0, width: 8, height: 8, depth: 8 },
+  { part: "Body", layer: "outer", x: 16, y: 32, width: 8, height: 12, depth: 4 },
+  { part: "Right arm", layer: "outer", x: 40, y: 32, width: 4, height: 12, depth: 4 },
+  { part: "Left arm", layer: "outer", x: 48, y: 48, width: 4, height: 12, depth: 4 },
+  { part: "Right leg", layer: "outer", x: 0, y: 32, width: 4, height: 12, depth: 4 },
+  { part: "Left leg", layer: "outer", x: 0, y: 48, width: 4, height: 12, depth: 4 },
 ];
 
-export const SKIN_TEXTURE_SIZE = 64;
+export const SKIN_PARTS: SkinPart[] = ["Head", "Body", "Right arm", "Left arm", "Right leg", "Left leg"];
+export const SKIN_FACES: SkinFace[] = ["Top", "Bottom", "Right", "Front", "Left", "Back"];
 
-export function getSkinUvRegionAt(x: number, y: number): SkinUvRegion | undefined {
-  return SKIN_UV_REGIONS.find(region =>
-    x >= region.x && x < region.x + region.width &&
-    y >= region.y && y < region.y + region.height
+/**
+ * Face-level UV rectangles for the modern 64×64 Java skin atlas.
+ * Slim arms use 3-pixel front/top/bottom/back faces; side faces remain 4 pixels.
+ */
+export const getSkinUvFaces = (model: "Classic" | "Slim" = "Classic"): SkinUvFace[] => {
+  return boxes.flatMap(box => {
+    const isArm = box.part === "Right arm" || box.part === "Left arm";
+    const width = isArm && model === "Slim" ? 3 : box.width;
+    return createBoxFaces({ ...box, width });
+  });
+};
+
+export const SKIN_UV_FACES = getSkinUvFaces("Classic");
+
+export function getSkinUvFaceAt(
+  x: number,
+  y: number,
+  model: "Classic" | "Slim" = "Classic",
+): SkinUvFace | undefined {
+  return getSkinUvFaces(model).find(face =>
+    x >= face.x && x < face.x + face.width &&
+    y >= face.y && y < face.y + face.height
   );
+}
+
+export function getSkinUvRegionAt(
+  x: number,
+  y: number,
+  model: "Classic" | "Slim" = "Classic",
+): SkinUvFace | undefined {
+  return getSkinUvFaceAt(x, y, model);
 }
