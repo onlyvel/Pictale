@@ -5,7 +5,7 @@ import {
   SlidersHorizontal, ImagePlus, MousePointer2
 } from "lucide-react";
 import SkinPreview from "./components/SkinPreview";
-import { SKIN_UV_REGIONS } from "./lib/skinUv";
+import { getSkinUvRegionAt, SKIN_UV_REGIONS } from "./lib/skinUv";
 
 const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
@@ -42,6 +42,7 @@ export default function App() {
   const [hexInput, setHexInput] = useState(initialProject?.color ?? PALETTE[7]);
   const [zoom, setZoom] = useState(8);
   const [showUvGuide, setShowUvGuide] = useState(false);
+  const [activeLayer, setActiveLayer] = useState<"All" | "Base" | "Outer">("All");
   const [activeStyle, setActiveStyle] = useState("Overshading");
   const [model, setModel] = useState<"Classic" | "Slim">(initialProject?.model ?? "Classic");
   const [history, setHistory] = useState<string[][]>([]);
@@ -154,6 +155,10 @@ export default function App() {
     const x = Math.max(0, Math.min(63, Math.floor((event.clientX - rect.left) / rect.width * SIZE)));
     const y = Math.max(0, Math.min(63, Math.floor((event.clientY - rect.top) / rect.height * SIZE)));
     const index = y * SIZE + x;
+    if (activeLayer !== "All") {
+      const region = getSkinUvRegionAt(x, y);
+      if (!region || region.layer !== activeLayer.toLowerCase()) return;
+    }
 
     if (tool === "eyedropper") {
       const picked = pixels[index];
@@ -301,7 +306,7 @@ export default function App() {
           <div className="rail-bottom"><Grid2X2 size={17}/><span>64²</span></div>
         </aside>
         <section className="editor-panel panel">
-          <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><button className={showUvGuide ? "uv-toggle active" : "uv-toggle"} onClick={() => setShowUvGuide(value => !value)} aria-pressed={showUvGuide}>UV Guide</button><button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
+          <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><div className="layer-filter" aria-label="Editing layer">{(["All", "Base", "Outer"] as const).map(layer => <button key={layer} className={activeLayer === layer ? "selected" : ""} onClick={() => setActiveLayer(layer)} aria-pressed={activeLayer === layer}>{layer}</button>)}</div><button className={showUvGuide ? "uv-toggle active" : "uv-toggle"} onClick={() => setShowUvGuide(value => !value)} aria-pressed={showUvGuide}>UV Guide</button><button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
           <div className="canvas-stage"><div className="canvas-wrap" style={{ width: `min(100%, ${zoom * 64}px)` }}><div className="checkerboard"><canvas ref={canvasRef} width={512} height={512} onPointerDown={beginStroke} onPointerMove={event => { if (drawing.current) paintAt(event); }} onPointerUp={finishStroke} onPointerCancel={finishStroke}/></div></div></div>
           <div className="canvas-footer"><span><MousePointer2 size={14}/> {tool[0].toUpperCase() + tool.slice(1)} tool</span><span>64 × 64 px</span><button onClick={() => { commitPixels(blankTexture()); setNotice("Canvas cleared"); }}><RotateCcw size={14}/> Clear canvas</button></div>
         </section>
