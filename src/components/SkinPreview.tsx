@@ -33,7 +33,8 @@ export default function SkinPreview({ pixels, model }: SkinPreviewProps) {
       canvas,
       width: Math.max(1, host.clientWidth),
       height: Math.max(1, host.clientHeight),
-      background: 0xf7f6fa,\n      enableControls: true,
+      background: 0xf7f6fa,
+      enableControls: true,
     });
     const controls = viewer.controls;
     controls.enableRotate = true;
