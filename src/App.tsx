@@ -9,13 +9,17 @@ const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
 type Tool = "brush" | "eraser" | "eyedropper" | "fill";
 const blankTexture = () => Array.from({ length: SIZE * SIZE }, () => "transparent");
+const toHex = (value: string) => {
+  const match = value.match(/^rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+  return match ? "#" + match.slice(1, 4).map(part => Number(part).toString(16).padStart(2, "0")).join("") : value;
+};
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const [pixels, setPixels] = useState<string[]>(blankTexture);
   const [tool, setTool] = useState<Tool>("brush");
-  const [color, setColor] = useState(PALETTE[7]);
+  const [color, setColor] = useState(PALETTE[7]);\n  const [hexInput, setHexInput] = useState(PALETTE[7]);
   const [zoom, setZoom] = useState(8);
   const [activeStyle, setActiveStyle] = useState("Overshading");
   const [model, setModel] = useState<"Classic" | "Slim">("Classic");
@@ -24,7 +28,7 @@ export default function App() {
   const [notice, setNotice] = useState("Ready to create");
   const drawing = useRef(false);
   const strokePixels = useRef<string[] | null>(null);
-  const strokeChanged = useRef(false);
+  const strokeChanged = useRef(false);\n  const strokeStartSnapshot = useRef<string[] | null>(null);
 
   const commitPixels = useCallback((next: string[]) => {
     setPixels(current => {
@@ -89,7 +93,7 @@ export default function App() {
 
     if (tool === "eyedropper") {
       const picked = pixels[index];
-      if (picked !== "transparent") setColor(picked);
+      if (picked !== "transparent") { setColor(picked); setHexInput(toHex(picked)); }
       return;
     }
     if (tool === "fill") {
@@ -105,37 +109,16 @@ export default function App() {
     setPixels([...strokePixels.current]);
   };
 
-  const startStroke = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (tool === "fill") {
-      paintAt(event);
-      return;
-    }
-    if (tool === "eyedropper") {
-      paintAt(event);
-      return;
-    }
-    drawing.current = true;
-    strokePixels.current = [...pixels];
-    strokeChanged.current = false;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    paintAt(event);
-  };
-
   const finishStroke = () => {
-    if (drawing.current && strokeChanged.current && strokePixels.current) {
-      const previous = pixels.map((value, index) =>
-        strokePixels.current?.[index] === value ? value : value
-      );
-      // The snapshot is captured before the stroke begins and committed once per gesture.
-      setHistory(stack => [...stack.slice(-29), strokeStartSnapshot.current ?? previous]);
+    if (drawing.current && strokeChanged.current && strokeStartSnapshot.current) {
+      setHistory(stack => [...stack.slice(-29), strokeStartSnapshot.current!]);
       setFuture([]);
     }
     drawing.current = false;
     strokePixels.current = null;
+    strokeStartSnapshot.current = null;
     strokeChanged.current = false;
   };
-
-  const strokeStartSnapshot = useRef<string[] | null>(null);
 
   const beginStroke = (event: PointerEvent<HTMLCanvasElement>) => {
     if (tool === "fill" || tool === "eyedropper") {
@@ -264,7 +247,7 @@ export default function App() {
           <div className="preview-footer"><span><Layers2 size={15}/> {model} model</span><span>Preview scaffold</span></div>
         </section>
         <aside className="settings-panel panel">
-          <div className="settings-section"><div className="section-title"><div><span className="eyebrow">COLOR STUDIO</span><h2>Color palette</h2></div><SlidersHorizontal size={18}/></div><div className="swatches">{PALETTE.map(swatch => <button key={swatch} className={color === swatch ? "swatch active" : "swatch"} style={{ background: swatch }} onClick={() => { setColor(swatch); setTool("brush"); }} aria-label={`Select ${swatch}`}/>)}</div><div className="color-input"><span className="color-chip" style={{ background: color }}/><input value={color} onChange={event => { const value = event.target.value; if (/^#[0-9a-fA-F]{6}$/.test(value)) setColor(value.toLowerCase()); }} aria-label="Selected color" maxLength={7}/><span className="hex-label">HEX</span></div></div>
+          <div className="settings-section"><div className="section-title"><div><span className="eyebrow">COLOR STUDIO</span><h2>Color palette</h2></div><SlidersHorizontal size={18}/></div><div className="swatches">{PALETTE.map(swatch => <button key={swatch} className={color === swatch ? "swatch active" : "swatch"} style={{ background: swatch }} onClick={() => { setColor(swatch); setHexInput(swatch); setTool("brush"); }} aria-label={`Select ${swatch}`}/>)}</div><div className="color-input"><span className="color-chip" style={{ background: color }}/><input value={hexInput} onChange={event => { const value = event.target.value; setHexInput(value); if (/^#[0-9a-fA-F]{6}$/.test(value)) setColor(value.toLowerCase()); }} aria-label="Selected color" maxLength={7}/><span className="hex-label">HEX</span></div></div>
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">STYLE ENGINE</span><h2>Shading style</h2></div><Sparkles size={18}/></div><div className="style-list">{["Overshading", "Hive-inspired", "Hue Shifting", "Pillow Shading"].map(style => <button key={style} className={activeStyle === style ? "style-option active" : "style-option"} onClick={() => setActiveStyle(style)}><span>{style}</span>{activeStyle === style && <span className="check">Selected</span>}</button>)}</div><p className="helper-copy">Style presets are UI selections only; the shading engine is not implemented yet.</p></div>
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">PROJECT</span><h2>Skin settings</h2></div></div><div className="setting-row"><span>Resolution</span><strong>64 × 64</strong></div><div className="setting-row"><span>Model</span><strong>{model}</strong></div><div className="setting-row"><span>Outer layer</span><strong>Enabled · preview only</strong></div></div>
           <div className="settings-bottom"><button className="button secondary full" onClick={exportPng}><Download size={16}/> Export texture</button><span><ImagePlus size={14}/> Import supports PNG, JPG, and WebP</span></div>
