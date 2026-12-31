@@ -5,7 +5,7 @@ import {
   SlidersHorizontal, ImagePlus, MousePointer2
 } from "lucide-react";
 import SkinPreview from "./components/SkinPreview";
-import { getSkinUvRegionAt, SKIN_UV_REGIONS } from "./lib/skinUv";
+import { getSkinUvFaceAt, getSkinUvFaces, SKIN_FACES, SKIN_PARTS, type SkinFace, type SkinPart } from "./lib/skinUv";
 
 const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
@@ -43,10 +43,13 @@ export default function App() {
   const [zoom, setZoom] = useState(8);
   const [showUvGuide, setShowUvGuide] = useState(false);
   const [activeLayer, setActiveLayer] = useState<"All" | "Base" | "Outer">("All");
+  const [activePart, setActivePart] = useState<"All" | SkinPart>("All");
+  const [activeFace, setActiveFace] = useState<"All" | SkinFace>("All");
   const [activeStyle, setActiveStyle] = useState("Overshading");
-  const [model, setModel] = useState<"Classic" | "Slim">(initialProject?.model ?? "Classic");
+
   const [history, setHistory] = useState<string[][]>([]);
   const [future, setFuture] = useState<string[][]>([]);
+  const [model, setModel] = useState<"Classic" | "Slim">(initialProject?.model ?? "Classic");
   const [notice, setNotice] = useState(initialProject ? "Restored local project" : "Ready to create");
   const drawing = useRef(false);
   const strokePixels = useRef<string[] | null>(null);
@@ -82,6 +85,15 @@ export default function App() {
     });
   }, []);
 
+  const isPixelAllowed = useCallback((x: number, y: number) => {
+    const face = getSkinUvFaceAt(x, y, model);
+    if (!face) return false;
+    if (activeLayer !== "All" && face.layer !== activeLayer.toLowerCase()) return false;
+    if (activePart !== "All" && face.part !== activePart) return false;
+    if (activeFace !== "All" && face.face !== activeFace) return false;
+    return true;
+  }, [activeLayer, activePart, activeFace, model]);
+
   const fill = useCallback((start: number) => {
     setPixels(current => {
       const target = current[start];
@@ -95,10 +107,7 @@ export default function App() {
         if (visited[index] || next[index] !== target) continue;
         const x = index % SIZE;
         const y = Math.floor(index / SIZE);
-        if (activeLayer !== "All") {
-          const region = getSkinUvRegionAt(x, y);
-          if (!region || region.layer !== activeLayer.toLowerCase()) continue;
-        }
+        if (!isPixelAllowed(x, y)) continue;
         visited[index] = 1;
         next[index] = color;
         if (x > 0) queue.push(index - 1);
@@ -110,7 +119,7 @@ export default function App() {
       setFuture([]);
       return next;
     });
-  }, [color, activeLayer]);
+  }, [color, isPixelAllowed]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -132,37 +141,40 @@ export default function App() {
       ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(canvas.width, p); ctx.stroke();
     }
     if (showUvGuide) {
-      SKIN_UV_REGIONS.forEach(region => {
-        const x = region.x * cell;
-        const y = region.y * cell;
-        const width = region.width * cell;
-        const height = region.height * cell;
+      getSkinUvFaces(model).forEach(face => {
+        const x = face.x * cell;
+        const y = face.y * cell;
+        const width = face.width * cell;
+        const height = face.height * cell;
+        const selected = (activePart === "All" || face.part === activePart) &&
+          (activeFace === "All" || face.face === activeFace) &&
+          (activeLayer === "All" || face.layer === activeLayer.toLowerCase());
         ctx.save();
-        ctx.fillStyle = region.layer === "base" ? "rgba(125, 105, 220, .075)" : "rgba(44, 164, 151, .075)";
-        ctx.strokeStyle = region.layer === "base" ? "rgba(112, 91, 207, .9)" : "rgba(34, 145, 132, .95)";
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash(region.layer === "outer" ? [5, 3] : []);
+        ctx.fillStyle = face.layer === "base" ? "rgba(125, 105, 220, .055)" : "rgba(44, 164, 151, .055)";
+        ctx.strokeStyle = selected
+          ? (face.layer === "base" ? "rgba(112, 91, 207, .95)" : "rgba(34, 145, 132, .95)")
+          : "rgba(110, 110, 120, .28)";
+        ctx.lineWidth = selected ? 1.5 : 1;
+        ctx.setLineDash(face.layer === "outer" ? [4, 3] : []);
         ctx.fillRect(x, y, width, height);
-        ctx.strokeRect(x + .75, y + .75, width - 1.5, height - 1.5);
+        ctx.strokeRect(x + .5, y + .5, width - 1, height - 1);
         ctx.setLineDash([]);
-        ctx.font = "600 9px DM Sans, sans-serif";
+        ctx.font = "700 8px DM Sans, sans-serif";
         ctx.textBaseline = "top";
-        ctx.fillStyle = region.layer === "base" ? "#6656b8" : "#187f75";
-        ctx.fillText(region.label, x + 4, y + 4);
+        ctx.fillStyle = face.layer === "base" ? "#6656b8" : "#187f75";
+        const faceLabel = ({ Top: "T", Bottom: "B", Right: "R", Front: "F", Left: "L", Back: "BK" } as const)[face.face];
+        if (width >= 20 && height >= 18) ctx.fillText(faceLabel, x + 3, y + 3);
         ctx.restore();
       });
     }
-  }, [pixels, showUvGuide]);
+  }, [pixels, showUvGuide, model, activePart, activeFace, activeLayer]);
 
   const paintAt = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const x = Math.max(0, Math.min(63, Math.floor((event.clientX - rect.left) / rect.width * SIZE)));
     const y = Math.max(0, Math.min(63, Math.floor((event.clientY - rect.top) / rect.height * SIZE)));
     const index = y * SIZE + x;
-    if (activeLayer !== "All") {
-      const region = getSkinUvRegionAt(x, y);
-      if (!region || region.layer !== activeLayer.toLowerCase()) return;
-    }
+    if (!isPixelAllowed(x, y)) return;
 
     if (tool === "eyedropper") {
       const picked = pixels[index];
@@ -310,7 +322,7 @@ export default function App() {
           <div className="rail-bottom"><Grid2X2 size={17}/><span>64²</span></div>
         </aside>
         <section className="editor-panel panel">
-          <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><div className="layer-filter" aria-label="Editing layer">{(["All", "Base", "Outer"] as const).map(layer => <button key={layer} className={activeLayer === layer ? "selected" : ""} onClick={() => setActiveLayer(layer)} aria-pressed={activeLayer === layer}>{layer}</button>)}</div><button className={showUvGuide ? "uv-toggle active" : "uv-toggle"} onClick={() => setShowUvGuide(value => !value)} aria-pressed={showUvGuide}>UV Guide</button><button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
+          <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><div className="layer-filter" aria-label="Editing layer">{(["All", "Base", "Outer"] as const).map(layer => <button key={layer} className={activeLayer === layer ? "selected" : ""} onClick={() => setActiveLayer(layer)} aria-pressed={activeLayer === layer}>{layer}</button>)}</div><select className="uv-select" aria-label="UV body part" value={activePart} onChange={event => setActivePart(event.target.value as "All" | SkinPart)}><option value="All">All parts</option>{SKIN_PARTS.map(part => <option key={part} value={part}>{part}</option>)}</select><select className="uv-select" aria-label="UV face" value={activeFace} onChange={event => setActiveFace(event.target.value as "All" | SkinFace)}><option value="All">All faces</option>{SKIN_FACES.map(face => <option key={face} value={face}>{face}</option>)}</select><button className={showUvGuide ? "uv-toggle active" : "uv-toggle"} onClick={() => setShowUvGuide(value => !value)} aria-pressed={showUvGuide}>UV Guide</button><button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
           <div className="canvas-stage"><div className="canvas-wrap" style={{ width: `min(100%, ${zoom * 64}px)` }}><div className="checkerboard"><canvas ref={canvasRef} width={512} height={512} onPointerDown={beginStroke} onPointerMove={event => { if (drawing.current) paintAt(event); }} onPointerUp={finishStroke} onPointerCancel={finishStroke}/></div></div></div>
           <div className="canvas-footer"><span><MousePointer2 size={14}/> {tool[0].toUpperCase() + tool.slice(1)} tool</span><span>64 × 64 px</span><button onClick={() => { commitPixels(blankTexture()); setNotice("Canvas cleared"); }}><RotateCcw size={14}/> Clear canvas</button></div>
         </section>
