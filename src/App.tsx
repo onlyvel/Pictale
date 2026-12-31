@@ -5,6 +5,7 @@ import {
   SlidersHorizontal, ImagePlus, MousePointer2
 } from "lucide-react";
 import SkinPreview from "./components/SkinPreview";
+import { SKIN_UV_REGIONS } from "./lib/skinUv";
 
 const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
@@ -40,6 +41,7 @@ export default function App() {
   const [color, setColor] = useState(initialProject?.color ?? PALETTE[7]);
   const [hexInput, setHexInput] = useState(initialProject?.color ?? PALETTE[7]);
   const [zoom, setZoom] = useState(8);
+  const [showUvGuide, setShowUvGuide] = useState(false);
   const [activeStyle, setActiveStyle] = useState("Overshading");
   const [model, setModel] = useState<"Classic" | "Slim">(initialProject?.model ?? "Classic");
   const [history, setHistory] = useState<string[][]>([]);
@@ -124,7 +126,28 @@ export default function App() {
       ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, canvas.height); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(canvas.width, p); ctx.stroke();
     }
-  }, [pixels]);
+    if (showUvGuide) {
+      SKIN_UV_REGIONS.forEach(region => {
+        const x = region.x * cell;
+        const y = region.y * cell;
+        const width = region.width * cell;
+        const height = region.height * cell;
+        ctx.save();
+        ctx.fillStyle = region.layer === "base" ? "rgba(125, 105, 220, .075)" : "rgba(44, 164, 151, .075)";
+        ctx.strokeStyle = region.layer === "base" ? "rgba(112, 91, 207, .9)" : "rgba(34, 145, 132, .95)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash(region.layer === "outer" ? [5, 3] : []);
+        ctx.fillRect(x, y, width, height);
+        ctx.strokeRect(x + .75, y + .75, width - 1.5, height - 1.5);
+        ctx.setLineDash([]);
+        ctx.font = "600 9px DM Sans, sans-serif";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = region.layer === "base" ? "#6656b8" : "#187f75";
+        ctx.fillText(region.label, x + 4, y + 4);
+        ctx.restore();
+      });
+    }
+  }, [pixels, showUvGuide]);
 
   const paintAt = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -278,7 +301,7 @@ export default function App() {
           <div className="rail-bottom"><Grid2X2 size={17}/><span>64²</span></div>
         </aside>
         <section className="editor-panel panel">
-          <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
+          <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><button className={showUvGuide ? "uv-toggle active" : "uv-toggle"} onClick={() => setShowUvGuide(value => !value)} aria-pressed={showUvGuide}>UV Guide</button><button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
           <div className="canvas-stage"><div className="canvas-wrap" style={{ width: `min(100%, ${zoom * 64}px)` }}><div className="checkerboard"><canvas ref={canvasRef} width={512} height={512} onPointerDown={beginStroke} onPointerMove={event => { if (drawing.current) paintAt(event); }} onPointerUp={finishStroke} onPointerCancel={finishStroke}/></div></div></div>
           <div className="canvas-footer"><span><MousePointer2 size={14}/> {tool[0].toUpperCase() + tool.slice(1)} tool</span><span>64 × 64 px</span><button onClick={() => { commitPixels(blankTexture()); setNotice("Canvas cleared"); }}><RotateCcw size={14}/> Clear canvas</button></div>
         </section>
