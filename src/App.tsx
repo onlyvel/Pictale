@@ -95,6 +95,7 @@ export default function App() {
   }, [activeLayer, activePart, activeFace, model]);
 
   const fill = useCallback((start: number) => {
+    if (!isPixelAllowed(start % SIZE, Math.floor(start / SIZE))) return;
     setPixels(current => {
       const target = current[start];
       if (target === color) return current;
