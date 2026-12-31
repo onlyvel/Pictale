@@ -146,7 +146,8 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Classic / Slim selector | Available | Switches the actual preview arm geometry |
 | Skin UV atlas definitions | Available | Face-level UV rectangles for six faces across six body parts and two texture layers |
 | UV Guide overlay | Available | Per-face outlines and labels, with selected part/face highlighting |
-| Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |\n| Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
+| Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |
+| Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
@@ -291,11 +292,15 @@ Pictale/
 │       └── pictale-hero.svg  # README visual identity artwork
 ├── .github/
 │   └── workflows/
-│       └── ci.yml          # Continuous integration workflow
+│       └── ci.yml           # Continuous integration workflow
 ├── src/
-│   ├── App.tsx             # Current editor workspace and interactions
-│   ├── main.tsx            # React application entry
-│   └── styles.css          # Application styling and responsive layout
+│   ├── components/
+│   │   └── SkinPreview.tsx  # Live 3D skin renderer
+│   ├── lib/
+│   │   └── skinUv.ts        # Face-level 64 × 64 UV definitions
+│   ├── App.tsx              # Editor workspace and interactions
+│   ├── main.tsx             # React application entry
+│   └── styles.css           # Application styling and responsive layout
 ├── index.html
 ├── package.json
 ├── tsconfig.json
