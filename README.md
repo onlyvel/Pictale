@@ -88,7 +88,10 @@ A skin should be inspected as a character, not only as a flat texture.
 
 A dedicated environment for building cohesive skin palettes.
 
-- Planned: palette creation and saved color sets
+- Built-in and custom color swatches with up to 48 locally persisted custom colors
+- Generate five-step hue-shift color ramps from the selected color
+- Add generated ramps to the custom palette
+- Replace every exact occurrence of the selected texture color with a chosen ramp color (undoable)
 - Planned: base, shadow, deep-shadow, highlight, and accent ramps
 - Planned: hue shifting and palette remapping
 - Planned: reference-image palette extraction
@@ -144,8 +147,9 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Eraser | Available | Clear pixels to transparency |
 | Bucket fill | Available | Contiguous region fill |
 | Eyedropper | Available | Sample a non-transparent pixel |
-| Color palette | Available | Built-in swatches |
-| Hex color input | Available | Direct color value entry |
+| Color palette | Available | Built-in swatches plus up to 48 locally persisted custom colors |
+| Hex color input | Available | Direct color value entry and custom palette creation |
+| Hue-shift ramp | Available | Generates five coordinated colors; add to palette or replace the selected texture color with undo support |
 | Undo / redo | Available | In-memory history, grouped by brush/eraser stroke |
 | PNG export | Available | Exports a 64 × 64 texture with transparency |
 | Texture import | Available | Accepts exact 64 × 64 modern skins and converts legacy 64 × 32 skins; unsupported dimensions are rejected instead of stretched |
