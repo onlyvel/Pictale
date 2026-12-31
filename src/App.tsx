@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 import {
   Brush, Eraser, Pipette, PaintBucket, Undo2, Redo2, Download,
   Save, Sparkles, Layers2, Grid2X2, ZoomIn, ZoomOut, RotateCcw,
@@ -12,6 +12,7 @@ const blankTexture = () => Array.from({ length: SIZE * SIZE }, () => "transparen
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const importRef = useRef<HTMLInputElement>(null);
   const [pixels, setPixels] = useState<string[]>(blankTexture);
   const [tool, setTool] = useState<Tool>("brush");
   const [color, setColor] = useState(PALETTE[7]);
@@ -20,23 +21,15 @@ export default function App() {
   const [model, setModel] = useState<"Classic" | "Slim">("Classic");
   const [history, setHistory] = useState<string[][]>([]);
   const [future, setFuture] = useState<string[][]>([]);
+  const [notice, setNotice] = useState("Ready to create");
   const drawing = useRef(false);
+  const strokePixels = useRef<string[] | null>(null);
+  const strokeChanged = useRef(false);
 
   const commitPixels = useCallback((next: string[]) => {
     setPixels(current => {
       setHistory(stack => [...stack.slice(-29), current]);
       setFuture([]);
-      return next;
-    });
-  }, []);
-
-  const paint = useCallback((index: number, nextColor: string) => {
-    setPixels(current => {
-      if (current[index] === nextColor) return current;
-      setHistory(stack => [...stack.slice(-29), current]);
-      setFuture([]);
-      const next = [...current];
-      next[index] = nextColor;
       return next;
     });
   }, []);
@@ -93,14 +86,68 @@ export default function App() {
     const x = Math.max(0, Math.min(63, Math.floor((event.clientX - rect.left) / rect.width * SIZE)));
     const y = Math.max(0, Math.min(63, Math.floor((event.clientY - rect.top) / rect.height * SIZE)));
     const index = y * SIZE + x;
+
     if (tool === "eyedropper") {
       const picked = pixels[index];
       if (picked !== "transparent") setColor(picked);
-    } else if (tool === "fill") {
-      fill(index);
-    } else {
-      paint(index, tool === "eraser" ? "transparent" : color);
+      return;
     }
+    if (tool === "fill") {
+      fill(index);
+      return;
+    }
+    if (!drawing.current || !strokePixels.current) return;
+
+    const nextColor = tool === "eraser" ? "transparent" : color;
+    if (strokePixels.current[index] === nextColor) return;
+    strokePixels.current[index] = nextColor;
+    strokeChanged.current = true;
+    setPixels([...strokePixels.current]);
+  };
+
+  const startStroke = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (tool === "fill") {
+      paintAt(event);
+      return;
+    }
+    if (tool === "eyedropper") {
+      paintAt(event);
+      return;
+    }
+    drawing.current = true;
+    strokePixels.current = [...pixels];
+    strokeChanged.current = false;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    paintAt(event);
+  };
+
+  const finishStroke = () => {
+    if (drawing.current && strokeChanged.current && strokePixels.current) {
+      const previous = pixels.map((value, index) =>
+        strokePixels.current?.[index] === value ? value : value
+      );
+      // The snapshot is captured before the stroke begins and committed once per gesture.
+      setHistory(stack => [...stack.slice(-29), strokeStartSnapshot.current ?? previous]);
+      setFuture([]);
+    }
+    drawing.current = false;
+    strokePixels.current = null;
+    strokeChanged.current = false;
+  };
+
+  const strokeStartSnapshot = useRef<string[] | null>(null);
+
+  const beginStroke = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (tool === "fill" || tool === "eyedropper") {
+      paintAt(event);
+      return;
+    }
+    strokeStartSnapshot.current = [...pixels];
+    drawing.current = true;
+    strokePixels.current = [...pixels];
+    strokeChanged.current = false;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    paintAt(event);
   };
 
   const undo = () => {
@@ -109,15 +156,18 @@ export default function App() {
     setPixels(history[history.length - 1]);
     setHistory(stack => stack.slice(0, -1));
   };
+
   const redo = () => {
     if (!future.length) return;
     setHistory(stack => [...stack, pixels]);
     setPixels(future[0]);
     setFuture(stack => stack.slice(1));
   };
+
   const exportPng = () => {
     const out = document.createElement("canvas");
-    out.width = SIZE; out.height = SIZE;
+    out.width = SIZE;
+    out.height = SIZE;
     const ctx = out.getContext("2d");
     if (!ctx) return;
     pixels.forEach((value, index) => {
@@ -130,6 +180,49 @@ export default function App() {
     link.download = "pictale-skin-texture.png";
     link.href = out.toDataURL("image/png");
     link.click();
+    setNotice("PNG exported");
+  };
+
+  const importTexture = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setNotice("Please choose an image file");
+      event.target.value = "";
+      return;
+    }
+
+    const image = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    image.onload = () => {
+      const source = document.createElement("canvas");
+      source.width = SIZE;
+      source.height = SIZE;
+      const context = source.getContext("2d", { willReadFrequently: true });
+      if (!context) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      context.imageSmoothingEnabled = false;
+      context.clearRect(0, 0, SIZE, SIZE);
+      context.drawImage(image, 0, 0, SIZE, SIZE);
+      const data = context.getImageData(0, 0, SIZE, SIZE).data;
+      const imported: string[] = [];
+      for (let i = 0; i < data.length; i += 4) {
+        const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+        imported.push(a === 0 ? "transparent" : `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`);
+      }
+      commitPixels(imported);
+      setNotice(`Imported ${file.name} · resized to 64 × 64`);
+      URL.revokeObjectURL(objectUrl);
+      event.target.value = "";
+    };
+    image.onerror = () => {
+      setNotice("Could not read this image");
+      URL.revokeObjectURL(objectUrl);
+      event.target.value = "";
+    };
+    image.src = objectUrl;
   };
 
   const tools = [
@@ -143,21 +236,27 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="Pictale home"><span className="brand-mark">P</span><span>PICTALE</span></a>
-        <nav className="main-nav"><button className="nav-link active">Editor</button><button className="nav-link">Gallery</button><button className="nav-link">Styles</button></nav>
-        <div className="top-actions"><span className="save-state"><span className="status-dot" /> Local project</span><button className="button secondary"><Save size={16}/> Save</button><button className="button primary" onClick={exportPng}><Download size={16}/> Export PNG</button></div>
+        <nav className="main-nav"><button className="nav-link active">Editor</button><button className="nav-link" disabled>Gallery</button><button className="nav-link" disabled>Styles</button></nav>
+        <div className="top-actions">
+          <span className="save-state"><span className="status-dot" /> Local project</span>
+          <button className="button secondary" onClick={() => importRef.current?.click()}><ImagePlus size={16}/> Import image</button>
+          <input ref={importRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={importTexture} aria-label="Import texture image"/>
+          <button className="button secondary" disabled title="Project saving is not implemented yet"><Save size={16}/> Save</button>
+          <button className="button primary" onClick={exportPng}><Download size={16}/> Export PNG</button>
+        </div>
       </header>
       <section className="workspace">
         <aside className="tool-rail panel">
-          <div className="rail-group">{tools.map(({ id, icon: Icon, label }) => <button key={id} className={tool === id ? "tool-button selected" : "tool-button"} title={label} onClick={() => setTool(id)}><Icon size={19}/></button>)}</div>
+          <div className="rail-group">{tools.map(({ id, icon: Icon, label }) => <button key={id} className={tool === id ? "tool-button selected" : "tool-button"} title={label} aria-label={label} onClick={() => setTool(id)}><Icon size={19}/></button>)}</div>
           <div className="rail-divider"/>
-          <button className="tool-button" title="Undo" onClick={undo} disabled={!history.length}><Undo2 size={19}/></button>
-          <button className="tool-button" title="Redo" onClick={redo} disabled={!future.length}><Redo2 size={19}/></button>
+          <button className="tool-button" title="Undo" aria-label="Undo" onClick={undo} disabled={!history.length}><Undo2 size={19}/></button>
+          <button className="tool-button" title="Redo" aria-label="Redo" onClick={redo} disabled={!future.length}><Redo2 size={19}/></button>
           <div className="rail-bottom"><Grid2X2 size={17}/><span>64²</span></div>
         </aside>
         <section className="editor-panel panel">
-          <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><button className="icon-button" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
-          <div className="canvas-stage"><div className="canvas-wrap" style={{ width: `min(100%, ${zoom * 64}px)` }}><div className="checkerboard"><canvas ref={canvasRef} width={512} height={512} onPointerDown={event => { drawing.current = true; event.currentTarget.setPointerCapture(event.pointerId); paintAt(event); }} onPointerMove={event => { if (drawing.current && tool !== "eyedropper" && tool !== "fill") paintAt(event); }} onPointerUp={() => { drawing.current = false; }} onPointerCancel={() => { drawing.current = false; }}/></div></div></div>
-          <div className="canvas-footer"><span><MousePointer2 size={14}/> {tool[0].toUpperCase() + tool.slice(1)} tool</span><span>64 × 64 px</span><button onClick={() => { commitPixels(blankTexture()); }}><RotateCcw size={14}/> Clear canvas</button></div>
+          <div className="panel-heading"><div><span className="eyebrow">TEXTURE EDITOR</span><h1>Skin canvas</h1></div><div className="canvas-actions"><span className="dimension-pill">64 × 64</span><button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(4, z - 1))}><ZoomOut size={17}/></button><span className="zoom-value">{zoom * 25}%</span><button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(16, z + 1))}><ZoomIn size={17}/></button></div></div>
+          <div className="canvas-stage"><div className="canvas-wrap" style={{ width: `min(100%, ${zoom * 64}px)` }}><div className="checkerboard"><canvas ref={canvasRef} width={512} height={512} onPointerDown={beginStroke} onPointerMove={event => { if (drawing.current) paintAt(event); }} onPointerUp={finishStroke} onPointerCancel={finishStroke}/></div></div></div>
+          <div className="canvas-footer"><span><MousePointer2 size={14}/> {tool[0].toUpperCase() + tool.slice(1)} tool</span><span>64 × 64 px</span><button onClick={() => { commitPixels(blankTexture()); setNotice("Canvas cleared"); }}><RotateCcw size={14}/> Clear canvas</button></div>
         </section>
         <section className="preview-panel panel">
           <div className="panel-heading"><div><span className="eyebrow">LIVE PREVIEW</span><h2>Character preview</h2></div><div className="segmented"><button className={model === "Classic" ? "chosen" : ""} onClick={() => setModel("Classic")}>Classic</button><button className={model === "Slim" ? "chosen" : ""} onClick={() => setModel("Slim")}>Slim</button></div></div>
@@ -165,13 +264,13 @@ export default function App() {
           <div className="preview-footer"><span><Layers2 size={15}/> {model} model</span><span>Preview scaffold</span></div>
         </section>
         <aside className="settings-panel panel">
-          <div className="settings-section"><div className="section-title"><div><span className="eyebrow">COLOR STUDIO</span><h2>Color palette</h2></div><SlidersHorizontal size={18}/></div><div className="swatches">{PALETTE.map(swatch => <button key={swatch} className={color === swatch ? "swatch active" : "swatch"} style={{ background: swatch }} onClick={() => { setColor(swatch); setTool("brush"); }} aria-label={`Select ${swatch}`}/>)}</div><div className="color-input"><span className="color-chip" style={{ background: color }}/><input value={color} onChange={event => setColor(event.target.value)} aria-label="Selected color"/><span className="hex-label">HEX</span></div></div>
+          <div className="settings-section"><div className="section-title"><div><span className="eyebrow">COLOR STUDIO</span><h2>Color palette</h2></div><SlidersHorizontal size={18}/></div><div className="swatches">{PALETTE.map(swatch => <button key={swatch} className={color === swatch ? "swatch active" : "swatch"} style={{ background: swatch }} onClick={() => { setColor(swatch); setTool("brush"); }} aria-label={`Select ${swatch}`}/>)}</div><div className="color-input"><span className="color-chip" style={{ background: color }}/><input value={color} onChange={event => { const value = event.target.value; if (/^#[0-9a-fA-F]{6}$/.test(value)) setColor(value.toLowerCase()); }} aria-label="Selected color" maxLength={7}/><span className="hex-label">HEX</span></div></div>
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">STYLE ENGINE</span><h2>Shading style</h2></div><Sparkles size={18}/></div><div className="style-list">{["Overshading", "Hive-inspired", "Hue Shifting", "Pillow Shading"].map(style => <button key={style} className={activeStyle === style ? "style-option active" : "style-option"} onClick={() => setActiveStyle(style)}><span>{style}</span>{activeStyle === style && <span className="check">Selected</span>}</button>)}</div><p className="helper-copy">Style presets are UI selections only; the shading engine is not implemented yet.</p></div>
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">PROJECT</span><h2>Skin settings</h2></div></div><div className="setting-row"><span>Resolution</span><strong>64 × 64</strong></div><div className="setting-row"><span>Model</span><strong>{model}</strong></div><div className="setting-row"><span>Outer layer</span><strong>Enabled · preview only</strong></div></div>
-          <div className="settings-bottom"><button className="button secondary full" onClick={exportPng}><Download size={16}/> Export texture</button><span><ImagePlus size={14}/> Import image — planned</span></div>
+          <div className="settings-bottom"><button className="button secondary full" onClick={exportPng}><Download size={16}/> Export texture</button><span><ImagePlus size={14}/> Import supports PNG, JPG, and WebP</span></div>
         </aside>
       </section>
-      <footer className="statusbar"><span><span className="status-dot"/> PICTALE WORKSPACE</span><span>Texture 64 × 64</span><span>Autosave is not connected yet</span><span className="status-right">Foundation build · v0.1.0</span></footer>
+      <footer className="statusbar"><span><span className="status-dot"/> PICTALE WORKSPACE</span><span>Texture 64 × 64</span><span>{notice}</span><span className="status-right">Foundation build · v0.1.0</span></footer>
     </main>
   );
 }
