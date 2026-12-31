@@ -80,6 +80,7 @@ A skin should be inspected as a character, not only as a flat texture.
 - Interactive orbit and zoom controls
 - Outer-layer rendering
 - Model-aware texture validation for base-layer alpha and pixels outside mapped UV faces
+- Import integrity checks for exact skin dimensions, with face-by-face legacy 64 × 32 conversion
 
 ### 03 — Color Studio
 
@@ -145,13 +146,13 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Hex color input | Available | Direct color value entry |
 | Undo / redo | Available | In-memory history, grouped by brush/eraser stroke |
 | PNG export | Available | Exports a 64 × 64 texture with transparency |
-| Texture import | Available | Imports PNG, JPG, or WebP and scales it to 64 × 64 |
+| Texture import | Available | Accepts exact 64 × 64 modern skins and converts legacy 64 × 32 skins; unsupported dimensions are rejected instead of stretched |
 | Classic / Slim selector | Available | Switches the actual preview arm geometry |
 | Skin UV atlas definitions | Available | Face-level UV rectangles for six faces across six body parts and two texture layers |
 | UV Guide overlay | Available | Per-face outlines and labels, with selected part/face highlighting |
 | Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |
 | Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
-| Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |
+| Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |\n| Import integrity | Available | Accepts 64 × 64 and legacy 64 × 32 textures; mirrors legacy limb faces into the modern left-limb UVs and rejects unsupported dimensions |
 | Shading style selector | UI only | Preset selection; no shading engine yet |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
