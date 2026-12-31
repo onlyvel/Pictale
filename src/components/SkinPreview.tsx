@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { SkinViewer, createOrbitControls } from "skinview3d";
+import { SkinViewer } from "skinview3d";
 
 type SkinPreviewProps = {
   pixels: string[];
@@ -33,9 +33,9 @@ export default function SkinPreview({ pixels, model }: SkinPreviewProps) {
       canvas,
       width: Math.max(1, host.clientWidth),
       height: Math.max(1, host.clientHeight),
-      background: 0xf7f6fa,
+      background: 0xf7f6fa,\n      enableControls: true,
     });
-    const controls = createOrbitControls(viewer);
+    const controls = viewer.controls;
     controls.enableRotate = true;
     controls.enableZoom = true;
     controls.enablePan = false;
