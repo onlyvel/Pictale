@@ -16,3 +16,6 @@
 .uv-select{min-width:76px;max-width:104px;border:1px solid #e8e5f5;background:#fff;color:#777080;border-radius:7px;padding:6px 7px;font-size:10px;font-weight:600;outline:none}
 .uv-select:focus{border-color:#8a79e5;box-shadow:0 0 0 2px #8a79e51c}
 @media(max-width:700px){.uv-select{min-width:0;max-width:82px;padding:6px 4px;font-size:9px}}
+
+.editor-panel .panel-heading{align-items:flex-start;flex-wrap:wrap}
+.editor-panel .canvas-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;row-gap:7px}
