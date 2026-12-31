@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import SkinPreview from "./components/SkinPreview";
 import { getSkinUvFaceAt, getSkinUvFaces, SKIN_FACES, SKIN_PARTS, type SkinFace, type SkinPart } from "./lib/skinUv";
+import { validateSkin, type SkinValidationResult } from "./lib/skinValidation";
 
 const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
@@ -46,6 +47,7 @@ export default function App() {
   const [activePart, setActivePart] = useState<"All" | SkinPart>("All");
   const [activeFace, setActiveFace] = useState<"All" | SkinFace>("All");
   const [activeStyle, setActiveStyle] = useState("Overshading");
+  const [validation, setValidation] = useState<SkinValidationResult | null>(null);
 
   const [history, setHistory] = useState<string[][]>([]);
   const [future, setFuture] = useState<string[][]>([]);
@@ -233,7 +235,15 @@ export default function App() {
     setFuture(stack => stack.slice(1));
   };
 
+  const runValidation = () => {
+    const result = validateSkin(pixels, model);
+    setValidation(result);
+    setNotice(result.valid ? "Skin validation passed" : `Validation found ${result.issues.length} warning(s)`);
+    return result;
+  };
+
   const exportPng = () => {
+    runValidation();
     const out = document.createElement("canvas");
     out.width = SIZE;
     out.height = SIZE;
@@ -336,6 +346,14 @@ export default function App() {
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">COLOR STUDIO</span><h2>Color palette</h2></div><SlidersHorizontal size={18}/></div><div className="swatches">{PALETTE.map(swatch => <button key={swatch} className={color === swatch ? "swatch active" : "swatch"} style={{ background: swatch }} onClick={() => { setColor(swatch); setHexInput(swatch); setTool("brush"); }} aria-label={`Select ${swatch}`}/>)}</div><div className="color-input"><span className="color-chip" style={{ background: color }}/><input value={hexInput} onChange={event => { const value = event.target.value; setHexInput(value); if (/^#[0-9a-fA-F]{6}$/.test(value)) setColor(value.toLowerCase()); }} aria-label="Selected color" maxLength={7}/><span className="hex-label">HEX</span></div></div>
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">STYLE ENGINE</span><h2>Shading style</h2></div><Sparkles size={18}/></div><div className="style-list">{["Overshading", "Hive-inspired", "Hue Shifting", "Pillow Shading"].map(style => <button key={style} className={activeStyle === style ? "style-option active" : "style-option"} onClick={() => setActiveStyle(style)}><span>{style}</span>{activeStyle === style && <span className="check">Selected</span>}</button>)}</div><p className="helper-copy">Style presets are UI selections only; the shading engine is not implemented yet.</p></div>
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">PROJECT</span><h2>Skin settings</h2></div></div><div className="setting-row"><span>Resolution</span><strong>64 × 64</strong></div><div className="setting-row"><span>Model</span><strong>{model}</strong></div><div className="setting-row"><span>Outer layer</span><strong>Enabled · preview only</strong></div></div>
+          <div className="settings-section validation-section">
+            <div className="section-title"><div><span className="eyebrow">SKIN CORE</span><h2>Texture validation</h2></div><span className={validation?.valid ? "validation-status pass" : "validation-status"}>{validation ? (validation.valid ? "Passed" : `${validation.issues.length} warning(s)`) : "Not checked"}</span></div>
+            <button className="button secondary full validate-button" onClick={runValidation}>Run skin validation</button>
+            {validation && <div className="validation-results" aria-live="polite">
+              {validation.issues.length === 0 ? <p className="validation-clean">No issues found in the current UV map.</p> : validation.issues.map(issue => <div className="validation-issue" key={issue.code}><strong>{issue.title}</strong><p>{issue.message}</p></div>)}
+              <span className="validation-meta">Checked {validation.checkedPixels.toLocaleString()} texture pixels · {model} UV</span>
+            </div>}
+          </div>
           <div className="settings-bottom"><button className="button secondary full" onClick={exportPng}><Download size={16}/> Export texture</button><span><ImagePlus size={14}/> Import supports PNG, JPG, and WebP</span></div>
         </aside>
       </section>
