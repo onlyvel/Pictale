@@ -32,3 +32,8 @@
 .validation-meta{font-size:9px;color:#aaa6ae}
 
 .selection-actions{display:flex;flex-direction:column;gap:4px;align-items:center}.selection-actions .tool-button{width:36px;height:36px}@media(max-width:700px){.selection-actions{flex-direction:row;gap:2px}.selection-actions .tool-button{width:34px;height:34px}}
+
+.brush-size-control{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #e8e5f5;border-radius:7px;color:#777080;font-size:10px;font-weight:600;white-space:nowrap}
+.brush-size-control input{width:64px;accent-color:#8170df;cursor:pointer}
+.brush-size-control strong{min-width:24px;color:#6252c1;font-size:10px}
+@media(max-width:700px){.brush-size-control{padding:5px 6px;gap:4px;font-size:9px}.brush-size-control input{width:48px}}
