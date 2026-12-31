@@ -9,28 +9,65 @@ const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
 type Tool = "brush" | "eraser" | "eyedropper" | "fill";
 const blankTexture = () => Array.from({ length: SIZE * SIZE }, () => "transparent");
+const PROJECT_KEY = "pictale:local-project:v1";
+type SavedProject = { pixels: string[]; color: string; model: "Classic" | "Slim" };
+const loadLocalProject = (): SavedProject | null => {
+  try {
+    const raw = localStorage.getItem(PROJECT_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as Partial<SavedProject>;
+    if (!Array.isArray(saved.pixels) || saved.pixels.length !== SIZE * SIZE ||
+        !saved.pixels.every(pixel => typeof pixel === "string") ||
+        typeof saved.color !== "string" ||
+        (saved.model !== "Classic" && saved.model !== "Slim")) return null;
+    return saved as SavedProject;
+  } catch {
+    return null;
+  }
+};
 const toHex = (value: string) => {
   const match = value.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
   return match ? "#" + match.slice(1, 4).map(part => Number(part).toString(16).padStart(2, "0")).join("") : value;
 };
 
 export default function App() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [initialProject] = useState(loadLocalProject);\n  const canvasRef = useRef<HTMLCanvasElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
-  const [pixels, setPixels] = useState<string[]>(blankTexture);
+  const [pixels, setPixels] = useState<string[]>(() => initialProject?.pixels ?? blankTexture());
   const [tool, setTool] = useState<Tool>("brush");
   const [color, setColor] = useState(PALETTE[7]);
   const [hexInput, setHexInput] = useState(PALETTE[7]);
   const [zoom, setZoom] = useState(8);
   const [activeStyle, setActiveStyle] = useState("Overshading");
-  const [model, setModel] = useState<"Classic" | "Slim">("Classic");
+  const [model, setModel] = useState<"Classic" | "Slim">(initialProject?.model ?? "Classic");
   const [history, setHistory] = useState<string[][]>([]);
   const [future, setFuture] = useState<string[][]>([]);
-  const [notice, setNotice] = useState("Ready to create");
+  const [notice, setNotice] = useState(initialProject ? "Restored local project" : "Ready to create");
   const drawing = useRef(false);
   const strokePixels = useRef<string[] | null>(null);
   const strokeChanged = useRef(false);
   const strokeStartSnapshot = useRef<string[] | null>(null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(PROJECT_KEY, JSON.stringify({ pixels, color, model }));
+        setNotice("Autosaved locally");
+      } catch {
+        setNotice("Local save unavailable");
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [pixels, color, model]);
+
+  const saveProject = () => {
+    try {
+      localStorage.setItem(PROJECT_KEY, JSON.stringify({ pixels, color, model }));
+      setNotice("Project saved on this device");
+    } catch {
+      setNotice("Local save unavailable");
+    }
+  };
+
 
   const commitPixels = useCallback((next: string[]) => {
     setPixels(current => {
@@ -226,7 +263,7 @@ export default function App() {
           <span className="save-state"><span className="status-dot" /> Local project</span>
           <button className="button secondary" onClick={() => importRef.current?.click()}><ImagePlus size={16}/> Import image</button>
           <input ref={importRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={importTexture} aria-label="Import texture image"/>
-          <button className="button secondary" disabled title="Project saving is not implemented yet"><Save size={16}/> Save</button>
+          <button className="button secondary" onClick={saveProject}><Save size={16}/> Save</button>
           <button className="button primary" onClick={exportPng}><Download size={16}/> Export PNG</button>
         </div>
       </header>
