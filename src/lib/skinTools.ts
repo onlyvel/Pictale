@@ -63,7 +63,8 @@ export function rasterizeShape(tool: ShapeTool, start: RasterPoint, end: RasterP
   for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
     const dx = (x - cx) / rx, dy = (y - cy) / ry, distance = dx * dx + dy * dy;
     if (filled ? distance <= 1.15 : distance <= 1.35 && distance >= Math.max(0, 1 - tolerance * 2.2)) {
-      base.push(...stampBrush({ x, y }, strokeSize));
+      if (filled) base.push({ x, y });
+      else base.push(...stampBrush({ x, y }, strokeSize));
     }
   }
   return unique(base.filter(p => p.x >= 0 && p.x < 64 && p.y >= 0 && p.y < 64));
