@@ -4,6 +4,7 @@ import {
   Save, Sparkles, Layers2, Grid2X2, ZoomIn, ZoomOut, RotateCcw,
   SlidersHorizontal, ImagePlus, MousePointer2
 } from "lucide-react";
+import SkinPreview from "./components/SkinPreview";
 
 const SIZE = 64;
 const PALETTE = ["#25252a", "#51464a", "#806b67", "#b18e82", "#e4b9a5", "#f0d5c6", "#f1eee8", "#66745f", "#87956f", "#b2b9a0", "#4e5969", "#8b9aa8", "#d0b9a3", "#c78a73", "#a85d55", "#ffffff"];
