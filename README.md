@@ -1,133 +1,253 @@
-# PICTALE
+<!--
+  PICTALE — README
+  Keep this document honest: distinguish shipped functionality from roadmap items.
+-->
 
-<p align="center">
-  <strong>Every Pixel Tells a Story.</strong>
-  <br />
-  A Minecraft skin creation studio built for pixel artists, character designers, and creators.
-</p>
+<div align="center">
 
-<p align="center">
-  <img alt="Project status" src="https://img.shields.io/badge/status-in%20development-8b7cf6?style=flat-square" />
-  <img alt="Frontend" src="https://img.shields.io/badge/frontend-React%20%2B%20TypeScript-3178c6?style=flat-square" />
-  <img alt="Build tool" src="https://img.shields.io/badge/build-Vite-646cff?style=flat-square" />
-  <img alt="Platform" src="https://img.shields.io/badge/platform-web-20232a?style=flat-square" />
-</p>
+# P I C T A L E
+
+### Every Pixel Tells a Story.
+
+**A dedicated creative workspace for Minecraft skin design.**
+
+[Explore the project](https://github.com/onlyvel/Pictale) · [Report an issue](https://github.com/onlyvel/Pictale/issues) · [Request a feature](https://github.com/onlyvel/Pictale/issues)
+
+<br />
+
+![Status](https://img.shields.io/badge/PROJECT-IN%20DEVELOPMENT-8B7CF6?style=for-the-badge)
+![Version](https://img.shields.io/badge/VERSION-0.1.0-25252B?style=for-the-badge)
+![Platform](https://img.shields.io/badge/PLATFORM-WEB-25252B?style=for-the-badge)
+![TypeScript](https://img.shields.io/badge/TYPESCRIPT-5.7-3178C6?style=for-the-badge)
+
+</div>
 
 ---
 
-## What is Pictale?
+## The idea
 
-**Pictale** is a browser-first workspace for creating and refining Minecraft skins. The goal is to bring pixel editing, skin-aware 3D previews, color workflows, shading styles, and guided AI-assisted generation into one focused creative tool.
+Minecraft skins are tiny canvases with a lot of personality packed into every pixel. Pictale is being built to make that creative process more intentional, expressive, and accessible.
 
-Pictale is being developed around one idea:
+**Pictale is a browser-first Minecraft skin studio** bringing together a pixel editor, skin-aware preview, palette design, shading workflows, and an AI-assisted image-to-skin pipeline.
 
-> Creating a Minecraft skin should feel like designing a character—not fighting a tiny texture file.
+It is not intended to be another generic image editor with a 64 × 64 canvas. Its tools and future workflows are designed around the constraints of Minecraft skins: UV layout, model geometry, transparency, pixel readability, and the relationship between a character's design and its texture.
 
-The project is currently in its early foundation stage. Some capabilities described below are planned and are **not yet implemented**.
+<div align="center">
 
-## Product vision
+**DRAW. COLOR. SHADE. PREVIEW. CREATE.**
 
-| Workspace | Purpose |
+</div>
+
+## At a glance
+
+| | |
 | --- | --- |
-| **Skin Editor** | Draw and edit a skin on a precise pixel canvas. |
-| **3D Preview** | Inspect the skin on a Minecraft character model. |
-| **Color Studio** | Build palettes, color ramps, and coordinated shade sets. |
-| **Style Engine** | Apply consistent shading rules and visual treatments. |
-| **Image to Skin** | Turn a visual reference into a Minecraft-ready skin through a guided workflow. |
-| **Project Library** | Organize skin projects, references, and reusable palettes. |
+| **Project** | Pictale |
+| **Category** | Minecraft skin creation studio |
+| **Platform** | Web-first |
+| **Current stage** | Foundation / early development |
+| **Current version** | 0.1.0 |
+| **Frontend** | React, TypeScript, Vite |
+| **Rendering direction** | Canvas 2D + Three.js |
+| **AI direction** | Separate Python service |
+| **Repository** | [onlyvel/Pictale](https://github.com/onlyvel/Pictale) |
 
-## Current build
+## Product map
 
-### Available in the foundation
+Pictale is organized around creative workflows—not a collection of disconnected tools.
 
-- [x] React + TypeScript + Vite application setup
-- [x] Responsive editor workspace
-- [x] 64 × 64 texture canvas
-- [x] Brush and eraser tools
-- [x] Bucket fill
-- [x] Eyedropper
-- [x] Color selection and hexadecimal input
-- [x] Undo and redo
-- [x] Classic / Slim configuration control
-- [x] PNG texture export
+### 01 — Skin Editor
 
-### In development / planned
+The core workspace for pixel-level creation.
 
-- [ ] Minecraft-accurate UV mapping and texture validation
-- [ ] Real 3D character rendering with Classic and Slim geometry
-- [ ] Base and outer-layer editing with transparency support
-- [ ] Selection, copy/paste, symmetry, and advanced brush tools
-- [ ] Palette management and color-ramp editor
-- [ ] Style-aware shading pipeline
-- [ ] Guided Image-to-Skin generation
-- [ ] AI-assisted character analysis, UV mapping, and refinement
-- [ ] Project and asset library
+- Pixel-precise 64 × 64 texture editing
+- Brush, eraser, fill, and color sampling
+- Palette selection and hexadecimal color input
+- Undo and redo
+- PNG texture export
+- Planned: selection, layers, symmetry, advanced brushes, and UV-aware editing
 
-*The checklist reflects the project direction, not a release guarantee.*
+### 02 — Character Preview
 
-## Shading & color direction
+A skin should be inspected as a character, not only as a flat texture.
 
-Pictale aims to support configurable shading workflows instead of applying a one-click filter that ignores the material and form of the character.
+- Planned: live 3D preview using the actual skin texture
+- Planned: Classic and Slim geometry support
+- Planned: orbit, zoom, lighting, and outer-layer inspection
+- Planned: validation feedback for mapping and transparency
 
-Planned style directions include:
+### 03 — Color Studio
 
-- **Overshading** — richer shade separation and deeper contrast.
-- **Hue shifting** — subtle hue movement across shadow and highlight ramps.
-- **Pillow shading** — a softer, centered light treatment.
-- **Hard / soft shading** — adjustable edge definition and transitions.
-- **Light-source shading** — consistent highlights and shadows based on a selected light direction.
-- **Hive-inspired palettes** — bright, clean, stylized color treatments.
-- **Jappa-inspired palettes** — a more grounded, game-like color direction.
+A dedicated environment for building cohesive skin palettes.
 
-These are creative style targets, not claims of affiliation with or endorsement by any other studio or creator.
+- Planned: palette creation and saved color sets
+- Planned: base, shadow, deep-shadow, highlight, and accent ramps
+- Planned: hue shifting and palette remapping
+- Planned: reference-image palette extraction
 
-## Image-to-Skin workflow
+### 04 — Style Engine
 
-The planned Image-to-Skin experience will use a guided configuration before generation.
+Style presets should define a repeatable coloring language—not simply put a filter over the finished image.
 
-| Setting | Example choices |
+| Style direction | Intended character |
+| --- | --- |
+| Overshading | Stronger tonal separation and layered depth |
+| Hue Shifting | Controlled hue movement through shadow and highlight ramps |
+| Pillow Shading | Soft, rounded tonal transitions |
+| Light-Source Shading | Consistent lighting direction and form-aware shadows |
+| Hive-inspired | Bright, clean, stylized palette direction |
+| Jappa-inspired | Grounded, game-like palette direction |
+| Custom | User-defined ramps, contrast, and lighting rules |
+
+*Style names describe visual directions and are not claims of affiliation, endorsement, or official presets from other studios.*
+
+### 05 — Image to Skin
+
+A guided workflow for translating a visual reference into a Minecraft-ready texture.
+
+The planned setup lets creators define the output before generation:
+
+| Configuration | Options |
 | --- | --- |
 | Model | Classic / Slim |
-| Shading | Overshading / Hue Shifting / Pillow / Custom |
-| Outer layer | Enabled / Disabled |
-| Detail | Low / Medium / High |
-| Output | Minecraft skin PNG |
+| Shading style | Overshading / Hue Shifting / Pillow / Custom |
+| Outer layer | On / Off |
+| Detail target | Low / Medium / High |
+| Export | Minecraft skin PNG |
 
-### Generation pipeline (planned)
+### 06 — Project Library
 
-1. **Reference analysis** — identify the character's key visual features.
-2. **Feature planning** — determine clothing, hair, colors, accessories, and silhouette.
-3. **Skin mapping** — translate the design to Minecraft's UV layout.
-4. **Pixel construction** — build a clean, readable 64 × 64 texture.
-5. **Style pass** — apply the selected palette and shading rules.
-6. **Validation** — check dimensions, transparency, and mapping consistency.
-7. **Preview & export** — inspect the result and export a skin PNG.
+Planned project organization for skins, references, palettes, and reusable creative assets.
 
-The pipeline must respect the selected model, preserve important design features, and avoid treating the reference as a flat image to be resized.
+---
 
-## Tech stack
+## Current implementation
 
-| Area | Technology |
-| --- | --- |
-| Frontend | React + TypeScript |
-| Build tooling | Vite |
-| 2D editing | HTML Canvas |
-| Icons | Lucide |
-| 3D rendering | Three.js *(planned)* |
-| AI service | Python + FastAPI *(planned)* |
-| Source control | Git + GitHub |
-| Frontend deployment target | Vercel |
+Pictale is in its foundation stage. The interface already contains the initial editor workspace, but several visible controls are still scaffolding for future systems.
 
-The frontend is intended to remain useful without the AI service. AI inference will be a separate service rather than something that must run inside the frontend deployment.
+### Working in the current foundation
 
-## Run locally
+| Capability | Status | Notes |
+| --- | :---: | --- |
+| React + TypeScript + Vite app | Available | Application foundation |
+| Responsive editor layout | Available | Desktop and mobile layout |
+| 64 × 64 canvas | Available | Pixel texture workspace |
+| Brush | Available | Paint selected color |
+| Eraser | Available | Clear pixels to transparency |
+| Bucket fill | Available | Contiguous region fill |
+| Eyedropper | Available | Sample a non-transparent pixel |
+| Color palette | Available | Built-in swatches |
+| Hex color input | Available | Direct color value entry |
+| Undo / redo | Available | In-memory edit history |
+| PNG export | Available | Exports a 64 × 64 texture |
+| Classic / Slim selector | UI only | Does not yet change a real 3D model |
+| Shading style selector | UI only | Preset selection; no shading engine yet |
+| Character preview | Placeholder | Not a live 3D renderer |
+| Save / project persistence | Not implemented | Current work is local and not autosaved |
+
+### What “done” means here
+
+A control appearing in the interface does not mean its underlying system is complete. Pictale tracks UI scaffolding separately from functional editor, rendering, and generation capabilities to keep development status transparent.
+
+---
+
+## Image-to-Skin: technical direction
+
+The AI workflow is planned as a sequence of specialized stages. The goal is to create a texture that is both visually recognizable and structurally valid—not just shrink a reference image.
+
+```mermaid
+flowchart TD
+    A[Reference image] --> B[Character and feature analysis]
+    B --> C[Design breakdown]
+    C --> D[Model-aware UV planning]
+    D --> E[64 × 64 pixel construction]
+    E --> F[Palette and shading pass]
+    F --> G[Texture cleanup]
+    G --> H[Skin validation]
+    H --> I[Preview and export]
+```
+
+**Pipeline responsibilities**
+
+1. **Reference analysis** — identify the subject, silhouette, clothing, hair, accessories, and major color regions.
+2. **Design breakdown** — translate visual features into a skin-friendly plan.
+3. **Model-aware UV planning** — assign features to the correct body-part regions for the selected model.
+4. **Pixel construction** — create readable details at Minecraft skin resolution.
+5. **Palette and shading** — apply the chosen color ramps, contrast, and lighting direction.
+6. **Texture cleanup** — correct stray pixels, seams, and inconsistent regions.
+7. **Validation** — check dimensions, mapping, transparency, and output constraints.
+8. **Preview and export** — inspect the result and produce a usable skin texture.
+
+### Non-negotiable output rules
+
+- Respect Minecraft's 64 × 64 skin texture layout.
+- Treat Classic and Slim as different model configurations.
+- Preserve transparent pixels where transparency is intentional.
+- Keep base texture and outer-layer details distinct.
+- Keep important character features readable at skin scale.
+- Produce an editable result rather than a flattened, opaque image.
+
+---
+
+## System architecture
+
+The frontend and AI service are intentionally separated. Editing and exporting a texture should not depend on an AI endpoint being online.
+
+```mermaid
+flowchart LR
+    U[Creator] --> W[Pictale Web App]
+    W --> E[2D Skin Editor]
+    W --> P[3D Preview]
+    W --> C[Color and Style Systems]
+    W -. future integration .-> API[AI Service API]
+    API --> A[Analysis and Generation Pipeline]
+    A --> V[Validation]
+    V --> API
+    E --> X[PNG Export]
+    P --> X
+```
+
+| Layer | Planned responsibility | Technology |
+| --- | --- | --- |
+| Web application | Workspace, state, navigation, user interactions | React + TypeScript |
+| 2D editor | Pixel drawing and texture operations | HTML Canvas |
+| 3D renderer | Minecraft character geometry and texture preview | Three.js |
+| Skin core | Texture data, UV definitions, validation contracts | TypeScript modules |
+| AI service | Reference analysis and generation pipeline | Python + FastAPI |
+| Deployment | Frontend hosting | Vercel |
+
+*The architecture diagram represents the intended direction. The current repository is still a small frontend foundation.*
+
+## Technology
+
+<div align="center">
+
+![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=20232A)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Lucide](https://img.shields.io/badge/Icons-Lucide-F56565?style=flat-square)
+
+</div>
+
+- **React 18** — component-based user interface.
+- **TypeScript 5.7** — typed application code.
+- **Vite 6** — development server and production bundling.
+- **Lucide React** — interface iconography.
+- **Canvas 2D** — current pixel editing surface.
+- **Three.js** — planned character renderer.
+- **Python + FastAPI** — planned AI service.
+
+---
+
+## Get started
 
 ### Requirements
 
-- Node.js 20 or newer
+- Node.js 20+
 - npm
+- Git
 
-### Setup
+### Installation
 
 ```bash
 git clone https://github.com/onlyvel/Pictale.git
@@ -136,76 +256,131 @@ npm install
 npm run dev
 ```
 
-Vite will print the local development URL in the terminal.
+Vite will display the local development URL after the server starts.
 
-### Production build
+### Available scripts
 
-```bash
-npm run build
-npm run preview
-```
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Run TypeScript project build and create production assets |
+| `npm run preview` | Preview the production build locally |
 
-## Project structure
+---
+
+## Repository layout
 
 ```text
 Pictale/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml
+│       └── ci.yml          # Continuous integration workflow
 ├── src/
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── styles.css
+│   ├── App.tsx             # Current editor workspace and interactions
+│   ├── main.tsx            # React application entry
+│   └── styles.css          # Application styling and responsive layout
 ├── index.html
 ├── package.json
 ├── tsconfig.json
-└── vite.config.ts
+├── tsconfig.app.json
+├── tsconfig.node.json
+├── vite.config.ts
+└── README.md
 ```
 
-This structure represents the current foundation and will evolve as editor, rendering, and generation modules are added.
-
-## Design & engineering principles
-
-1. **Pixel accuracy first** — skin textures must follow Minecraft's actual UV layout.
-2. **Model-aware output** — Classic and Slim need correct geometry and mapping, not just a different label.
-3. **Layer integrity** — base and outer layers must remain distinct, with transparency preserved.
-4. **Consistent lighting** — shading styles should use intentional light, shadow, and palette rules.
-5. **Readable pixels** — details should remain clear at Minecraft skin scale.
-6. **Non-destructive workflow** — editing operations should support undo and preserve the source where practical.
-7. **AI as an assistant** — generated results should be editable, inspectable, and exportable.
-8. **Frontend independence** — core editing should work even when AI services are unavailable.
-
-## Roadmap
-
-- [x] Phase 01 — Application foundation
-- [ ] Phase 02 — Core skin editor
-- [ ] Phase 03 — Accurate UV system and 3D renderer
-- [ ] Phase 04 — Advanced editing tools and layers
-- [ ] Phase 05 — Color Studio
-- [ ] Phase 06 — Shading and style engine
-- [ ] Phase 07 — Image-to-Skin generation
-- [ ] Phase 08 — AI mapping and refinement
-- [ ] Phase 09 — Project library, optimization, and QA
-- [ ] Phase 10 — Public release
-
-## Contributing
-
-Pictale is in active early development. Bug reports, thoughtful feature ideas, and code contributions are welcome.
-
-Before opening a pull request:
-
-1. Keep changes focused and explain the reason for them.
-2. Run `npm run build`.
-3. Update documentation when behavior or setup changes.
-4. Avoid describing planned functionality as already available.
-
-## License
-
-A license has not been selected yet. Until one is added to this repository, all rights are reserved by default. Please do not assume the code is open for reuse or redistribution.
+This is the current foundation layout. As the project grows, editor logic, skin data contracts, UV definitions, rendering, and AI integration should move into dedicated modules rather than accumulating in the main application component.
 
 ---
 
-<p align="center">
-  <strong>PICTALE</strong><br />
-  Every Pixel Tells a Story.
-</p>
+## Engineering principles
+
+**01 · Skin-aware by design**  
+Minecraft UV mapping and model geometry are first-class constraints.
+
+**02 · Pixel integrity**  
+The editor should preserve crisp pixel edges and intentional transparency.
+
+**03 · Model correctness**  
+Classic and Slim must use the correct geometry and mapping—not just a cosmetic toggle.
+
+**04 · Non-destructive editing**  
+Creators should be able to experiment, inspect changes, and undo operations.
+
+**05 · Style consistency**  
+Shading presets should be built from explicit palette and lighting rules.
+
+**06 · Human-editable AI output**  
+AI-generated textures should remain understandable and editable in the editor.
+
+**07 · Offline-tolerant core**  
+Core pixel editing and export should remain useful without AI services.
+
+**08 · Honest capability tracking**  
+Planned features, interface prototypes, and working systems must be clearly distinguished.
+
+---
+
+## Roadmap
+
+The roadmap is organized by dependencies: establish reliable skin data and editing first, then rendering and advanced creative systems, then AI workflows.
+
+| Phase | Milestone | Focus |
+| :---: | --- | --- |
+| 01 | Foundation | App shell, tooling, initial canvas |
+| 02 | Core Editor | Reliable pixel operations, import, history, export |
+| 03 | Skin Core + 3D | UV definitions, validation, Classic / Slim renderer |
+| 04 | Advanced Editing | Layers, selection, symmetry, editing quality |
+| 05 | Color Studio | Palettes, ramps, color operations |
+| 06 | Style Engine | Shading rules and style presets |
+| 07 | Image to Skin | Guided generation workflow |
+| 08 | AI Refinement | Mapping, cleanup, validation, iteration |
+| 09 | Library + QA | Project management, performance, accessibility |
+| 10 | Release | Deployment, documentation, public launch |
+
+<sub>Milestones are directional and may change as technical requirements are validated.</sub>
+
+---
+
+## Contributing
+
+Pictale is in early development. Contributions that improve correctness, usability, documentation, and maintainability are welcome.
+
+### A useful contribution should
+
+- Solve a focused problem.
+- Preserve existing editor behavior unless a change is intentional.
+- Include clear reproduction steps for bug fixes.
+- Update documentation when setup or behavior changes.
+- Avoid introducing dependencies without a clear reason.
+
+### Suggested workflow
+
+1. Fork the repository.
+2. Create a focused feature branch.
+3. Make and test your changes.
+4. Run `npm run build`.
+5. Open a pull request with a concise explanation and screenshots when relevant.
+
+For larger changes, open an issue first to discuss the approach.
+
+## Project status & scope
+
+Pictale is an independent, community-oriented project in development. Minecraft is a trademark of Mojang Studios. This project is not affiliated with, endorsed by, or sponsored by Mojang Studios or Microsoft.
+
+## License
+
+**No license has been added yet.** Until a license is selected and committed, the repository should be treated as all rights reserved. Do not assume permission to redistribute or reuse the code.
+
+---
+
+<div align="center">
+
+### PICTALE
+
+**Every Pixel Tells a Story.**
+
+Made for the details that make a character yours.
+
+[GitHub Repository](https://github.com/onlyvel/Pictale)
+
+</div>
