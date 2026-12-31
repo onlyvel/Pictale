@@ -9,6 +9,8 @@
 
 ### Every Pixel Tells a Story.
 
+![PICTALE visual identity — dark purple pixel-art skin studio concept](docs/assets/pictale-hero.svg)
+
 **A dedicated creative workspace for Minecraft skin design.**
 
 [Explore the project](https://github.com/onlyvel/Pictale) · [Report an issue](https://github.com/onlyvel/Pictale/issues) · [Request a feature](https://github.com/onlyvel/Pictale/issues)
@@ -272,6 +274,9 @@ Vite will display the local development URL after the server starts.
 
 ```text
 Pictale/
+├── docs/
+│   └── assets/
+│       └── pictale-hero.svg  # README visual identity artwork
 ├── .github/
 │   └── workflows/
 │       └── ci.yml          # Continuous integration workflow
