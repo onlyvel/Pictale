@@ -93,10 +93,14 @@ export default function App() {
       while (head < queue.length) {
         const index = queue[head++];
         if (visited[index] || next[index] !== target) continue;
-        visited[index] = 1;
-        next[index] = color;
         const x = index % SIZE;
         const y = Math.floor(index / SIZE);
+        if (activeLayer !== "All") {
+          const region = getSkinUvRegionAt(x, y);
+          if (!region || region.layer !== activeLayer.toLowerCase()) continue;
+        }
+        visited[index] = 1;
+        next[index] = color;
         if (x > 0) queue.push(index - 1);
         if (x < SIZE - 1) queue.push(index + 1);
         if (y > 0) queue.push(index - SIZE);
@@ -106,7 +110,7 @@ export default function App() {
       setFuture([]);
       return next;
     });
-  }, [color]);
+  }, [color, activeLayer]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
