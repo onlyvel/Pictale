@@ -54,6 +54,8 @@ export default function App() {
   const [zoom, setZoom] = useState(8);
   const [showUvGuide, setShowUvGuide] = useState(false);
   const [activeLayer, setActiveLayer] = useState<"All" | "Base" | "Outer">("All");
+  const [outerLayerVisible, setOuterLayerVisible] = useState(true);
+  const [outerLayerOpacity, setOuterLayerOpacity] = useState(100);
   const [activePart, setActivePart] = useState<"All" | SkinPart>("All");
   const [activeFace, setActiveFace] = useState<"All" | SkinFace>("All");
   const [activeStyle, setActiveStyle] = useState<ShadingStyle>("Overshading");
@@ -157,6 +159,9 @@ export default function App() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     pixels.forEach((value, index) => {
       if (value !== "transparent") {
+        const face = getSkinUvFaceAt(index % SIZE, Math.floor(index / SIZE), model);
+        if (face?.layer === "outer" && !outerLayerVisible) return;
+        ctx.globalAlpha = face?.layer === "outer" ? outerLayerOpacity / 100 : 1;
         ctx.fillStyle = value;
         ctx.fillRect((index % SIZE) * cell, Math.floor(index / SIZE) * cell, cell, cell);
       }
@@ -209,7 +214,7 @@ export default function App() {
         ctx.restore();
       });
     }
-  }, [pixels, showUvGuide, model, activePart, activeFace, activeLayer, selection, shapePreview, shapeFilled, brushSize, color]);
+  }, [pixels, showUvGuide, model, activePart, activeFace, activeLayer, selection, shapePreview, shapeFilled, brushSize, color, outerLayerVisible, outerLayerOpacity]);
 
   const paintAt = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -512,13 +517,13 @@ export default function App() {
         </section>
         <section className="preview-panel panel">
           <div className="panel-heading"><div><span className="eyebrow">LIVE PREVIEW</span><h2>Character preview</h2></div><div className="segmented"><button className={model === "Classic" ? "chosen" : ""} onClick={() => setModel("Classic")}>Classic</button><button className={model === "Slim" ? "chosen" : ""} onClick={() => setModel("Slim")}>Slim</button></div></div>
-          <div className="preview-stage"><SkinPreview pixels={pixels} model={model} /></div>
+          <div className="preview-stage"><SkinPreview pixels={pixels} model={model} outerLayerVisible={outerLayerVisible} outerLayerOpacity={outerLayerOpacity} /></div>
           <div className="preview-footer"><span><Layers2 size={15}/> {model} model</span><span>Live 3D · skin texture</span></div>
         </section>
         <aside className="settings-panel panel">
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">COLOR STUDIO</span><h2>Color palette</h2></div><SlidersHorizontal size={18}/></div><div className="swatches">{[...PALETTE,...customPalette].map((swatch,index) => <button key={`${swatch}-${index}`} className={color === swatch ? "swatch active" : "swatch"} style={{ background: swatch }} onClick={() => { setColor(swatch); setHexInput(swatch); setTool("brush"); }} aria-label={`Select ${swatch}`}/>)}</div><div className="color-input"><span className="color-chip" style={{ background: color }}/><input value={hexInput} onChange={event => { const value = event.target.value; setHexInput(value); if (/^#[0-9a-fA-F]{6}$/.test(value)) setColor(value.toLowerCase()); }} aria-label="Selected color" maxLength={7}/><span className="hex-label">HEX</span></div><div className="palette-add-row"><input value={paletteDraft} onChange={event=>setPaletteDraft(event.target.value)} aria-label="New palette color" maxLength={7}/><button className="button secondary" onClick={addPaletteColor}>Add color</button></div><div className="ramp-heading"><strong>Hue-shift ramp</strong><button className="text-action" onClick={()=>setRampColors(generateHueShiftRamp(color,5).colors)}>Generate</button></div><div className="ramp-swatches">{rampColors.map((swatch,index)=><button key={`${swatch}-${index}`} style={{background:swatch}} title={`${swatch} · replace selected color`} onClick={()=>applyRampColor(swatch)} aria-label={`Replace selected color with ${swatch}`}/>)}</div><button className="button secondary full" onClick={addRampToPalette}>Add ramp to palette</button></div>
           <div className="settings-section"><div className="section-title"><div><span className="eyebrow">STYLE ENGINE</span><h2>Shading style</h2></div><Sparkles size={18}/></div><div className="style-list">{(["Overshading", "Hive-inspired", "Hue Shifting", "Pillow Shading", "Light Source"] as ShadingStyle[]).map(style => <button key={style} className={activeStyle === style ? "style-option active" : "style-option"} onClick={() => setActiveStyle(style)}><span>{style}</span>{activeStyle === style && <span className="check">Selected</span>}</button>)}</div><label className="strength-control">Shading strength <strong>{shadingStrength}%</strong><input type="range" min="10" max="100" step="5" value={shadingStrength} onChange={event=>setShadingStrength(Number(event.target.value))}/></label><button className="button primary full" onClick={applyShading}>Apply shading to texture</button><p className="helper-copy">Applies a pixel-preserving color transform to mapped, non-transparent pixels. Undo restores the previous texture.</p></div>
-          <div className="settings-section"><div className="section-title"><div><span className="eyebrow">PROJECT</span><h2>Skin settings</h2></div></div><div className="setting-row"><span>Resolution</span><strong>64 × 64</strong></div><div className="setting-row"><span>Model</span><strong>{model}</strong></div><div className="setting-row"><span>Outer layer</span><strong>Enabled · preview only</strong></div></div>
+          <div className="settings-section"><div className="section-title"><div><span className="eyebrow">PROJECT</span><h2>Skin settings</h2></div></div><div className="setting-row"><span>Resolution</span><strong>64 × 64</strong></div><div className="setting-row"><span>Model</span><strong>{model}</strong></div><div className="outer-layer-controls"><div className="outer-layer-heading"><span>Outer layer visibility</span><button className={outerLayerVisible ? "uv-toggle active" : "uv-toggle"} onClick={() => setOuterLayerVisible(value => !value)} aria-pressed={outerLayerVisible}>{outerLayerVisible ? "Visible" : "Hidden"}</button></div><label className="outer-opacity-control"><span>Outer opacity</span><strong>{outerLayerOpacity}%</strong><input type="range" min="0" max="100" step="5" value={outerLayerOpacity} onChange={event => setOuterLayerOpacity(Number(event.target.value))} aria-label="Outer layer opacity" /></label><p className="helper-copy">Visibility and opacity affect the canvas and 3D preview only. Exported skin pixels remain unchanged.</p></div></div>
           <div className="settings-section validation-section">
             <div className="section-title"><div><span className="eyebrow">SKIN CORE</span><h2>Texture validation</h2></div><span className={validation?.valid ? "validation-status pass" : "validation-status"}>{validation ? (validation.valid ? "Passed" : `${validation.issues.length} warning(s)`) : "Not checked"}</span></div>
             <button className="button secondary full validate-button" onClick={runValidation}>Run skin validation</button>
