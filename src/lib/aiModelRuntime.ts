@@ -147,7 +147,7 @@ export async function runOnnxSegmentation(
     if (!session.inputNames.includes(inputName)) throw new Error(`Model input "${inputName}" was not found. Available: ${session.inputNames.join(", ")}`);
     if (!session.outputNames.includes(outputName)) throw new Error(`Model output "${outputName}" was not found. Available: ${session.outputNames.join(", ")}`);
     const inputMetadata = session.inputMetadata.find(item => item.name === inputName);
-    const inputDims = inputMetadata?.dimensions;
+    const inputDims = inputMetadata && inputMetadata.isTensor ? inputMetadata.dimensions : undefined;
     const expectedInput = manifest.input.layout === "NCHW"
       ? [1, 3, manifest.input.height, manifest.input.width]
       : [1, manifest.input.height, manifest.input.width, 3];
