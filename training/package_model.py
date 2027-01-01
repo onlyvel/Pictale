@@ -24,7 +24,8 @@ def main() -> None:
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dataset-summary", type=Path)
-    parser.add_argument("--data-profile", choices=("synthetic", "real-world"), default="synthetic")\n    args = parser.parse_args()
+    parser.add_argument("--data-profile", choices=("synthetic", "real-world"), default="synthetic")
+    args = parser.parse_args()
 
     for path in (args.model, args.manifest):
         if not path.is_file():
@@ -41,7 +42,7 @@ def main() -> None:
         "task": "semantic segmentation",
         "format": "ONNX",
         "classes": manifest.get("classes", []),
-        "training_data": {
+        "training_data": {\n            "profile": args.data_profile,
             "type": ("permission-cleared real-world dataset (manifest-gated; rights still require human verification)" if args.data_profile == "real-world" else "procedurally generated synthetic dataset"),
             "samples": summary.get("approved_segmentation_samples"),
             "split_counts": summary.get("split_counts"),
