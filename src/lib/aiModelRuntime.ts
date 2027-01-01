@@ -33,6 +33,12 @@ export type ModelSegmentation = {
   clothing: Uint8Array;
   accessories: Uint8Array;
   model: { id: string; version: string; inputName: string; outputName: string };
+  diagnostics: {
+    confidenceKind: "softmax" | "unavailable";
+    meanConfidence: number | null;
+    lowConfidenceFraction: number | null;
+    classPixelCounts: Record<SemanticLabel, number>;
+  };
 };
 
 const validateManifest = (manifest: OnnxSegmentationManifest) => {
@@ -182,7 +188,26 @@ export async function runOnnxSegmentation(
       labels[targetIndex] = decoded.labels[sourceIndex];
       confidence[targetIndex] = decoded.confidence[sourceIndex];
     }
-    return { width: image.width, height: image.height, labels, confidence, foreground, hair, clothing, accessories, model: { id: manifest.id, version: manifest.version, inputName, outputName } };
+    const classPixelCounts: Record<SemanticLabel, number> = {
+      background: 0, foreground: 0, hair: 0, clothing: 0,
+      accessory: 0, skin: 0, face: 0, other: 0,
+    };
+    for (const classId of labels) {
+      const semanticLabel = classLabels.get(classId) ?? "other";
+      classPixelCounts[semanticLabel]++;
+    }
+    const confidenceKind = manifest.output.kind === "logits" ? "softmax" : "unavailable";
+    const meanConfidence = confidenceKind === "softmax"
+      ? confidence.reduce((sum, value) => sum + value, 0) / confidence.length
+      : null;
+    const lowConfidenceFraction = confidenceKind === "softmax"
+      ? confidence.filter(value => value < 0.6).length / confidence.length
+      : null;
+    return {
+      width: image.width, height: image.height, labels, confidence, foreground, hair, clothing, accessories,
+      model: { id: manifest.id, version: manifest.version, inputName, outputName },
+      diagnostics: { confidenceKind, meanConfidence, lowConfidenceFraction, classPixelCounts },
+    };
   } finally {
     await session.release();
   }
