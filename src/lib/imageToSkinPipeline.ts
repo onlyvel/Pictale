@@ -55,6 +55,21 @@ export function refineBinaryMask(mask:Uint8Array,width:number,height:number,mode
   return output;
 }
 
+export function sampleEdgeAwareColor(image:ImageData,x:number,y:number,enabled=true):[number,number,number]{
+  const center=(y*image.width+x)*4,cr=image.data[center],cg=image.data[center+1],cb=image.data[center+2];
+  if(!enabled)return[cr,cg,cb];
+  let r=0,g=0,b=0,total=0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=image.width||yy>=image.height)continue;
+    const i=(yy*image.width+xx)*4;if(image.data[i+3]<48)continue;
+    const distance=Math.sqrt((image.data[i]-cr)**2+(image.data[i+1]-cg)**2+(image.data[i+2]-cb)**2);
+    if(distance>54)continue;
+    const weight=1/(1+Math.abs(dx)+Math.abs(dy));
+    r+=image.data[i]*weight;g+=image.data[i+1]*weight;b+=image.data[i+2]*weight;total+=weight;
+  }
+  return total?[r/total,g/total,b/total]:[cr,cg,cb];
+}
+
 export function adjustColor(r:number,g:number,b:number,contrast:number,saturation:number):[number,number,number]{
   const factor=clamp(contrast,50,150)/100,sat=clamp(saturation,0,200)/100;
   const luma=.2126*r+.7152*g+.0722*b;
