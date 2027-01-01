@@ -214,3 +214,12 @@ python training/run_training_pipeline.py \
 ```
 
 The real-world profile first filters synthetic records into a temporary manifest beside the source manifest (asset-relative paths remain intact), then enforces readiness, audits, real-only training, ONNX smoke validation, held-out test evaluation, and release packaging. The source manifest is never rewritten. The package model card records the selected data profile; selecting real-world does not independently prove consent, license validity, annotation correctness, or representative generalization. Review the reports and model card before using a checkpoint.
+
+## Mobile inference optimization (P3.27)
+
+The browser runtime uses a conservative adaptive WASM thread count, enables multiple workers only when the page is cross-origin isolated, and reports model setup, preprocessing, inference, postprocessing, and total timing. WebGPU remains opt-in with WASM fallback. See [mobile inference QA](../docs/P3_27_MOBILE_INFERENCE_OPTIMIZATION.md). Runtime instrumentation does not prove a speedup; collect repeated measurements on actual target devices.
+
+
+## Compression and release gates (P3.28–P3.29)
+
+Dynamic INT8 quantization is available through `training/quantize_onnx_model.py`. Compare FP32 and INT8 on the same held-out split with `training/benchmark_models.py`; a random-input parity smoke test alone is not sufficient. See [compression benchmark](../docs/P3_28_MODEL_COMPRESSION_BENCHMARK.md) and the [Phase 3 release gate](../docs/P3_29_PHASE3_RELEASE_GATE.md). Real-world approval remains blocked until permission-cleared data, independently reviewed masks, real-only training, and target-device browser evidence are available.
