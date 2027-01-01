@@ -22,7 +22,7 @@ jobs:
           python-version: "3.11"
       - name: Validate training source and notebook JSON
         run: |
-          python -m py_compile training/train_segmentation.py training/evaluate_onnx.py training/analyze_dataset_quality.py training/validate_model_bundle.py training/package_model.py training/validate_real_world_readiness.py training/benchmark_models.py scripts/generate-synthetic-dataset.py
+          python -m py_compile training/train_segmentation.py training/evaluate_onnx.py training/analyze_dataset_quality.py training/validate_model_bundle.py training/package_model.py training/validate_real_world_readiness.py training/benchmark_models.py training/analyze_dataset_intelligence.py scripts/generate-synthetic-dataset.py
           python -m json.tool training/classes.example.json > /dev/null
           python -m json.tool dataset/annotation-review.example.json > /dev/null
           python -m json.tool training/PICTALE_Colab_Training.ipynb > /dev/null
@@ -31,6 +31,7 @@ jobs:
           python -m pip install --quiet Pillow
           python scripts/generate-synthetic-dataset.py --output /tmp/pictale-synthetic --samples 30 --seed 42
           node scripts/validate-dataset.mjs /tmp/pictale-synthetic/manifest.json
+          python training/analyze_dataset_intelligence.py --manifest /tmp/pictale-synthetic/manifest.json --classes /tmp/pictale-synthetic/classes.json --min-approved 1 --output /tmp/pictale-intelligence.json
       - name: Install dependencies
         run: npm install
       - name: Typecheck and build
