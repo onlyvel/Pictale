@@ -152,3 +152,8 @@ The synthetic dataset quality report completed with 1,000 approved segmentation 
 ## P3.10 — Reproducible model packaging
 
 `training/package_model.py` creates a release ZIP with the ONNX file, matching runtime manifest, and a model card containing SHA-256 hashes, file sizes, model classes, intended use, and synthetic-data limitations. The optional dataset-quality report adds sample and split counts. Packaging is a transfer/integrity aid, not a model-quality certification.
+
+
+## P3.13 — Model benchmarking and acceptance
+
+`training/benchmark_models.py` compares multiple ONNX bundles on an identical approved split and records per-class IoU/Dice, confusion matrices, per-sample foreground IoU, low-scoring sample IDs, and JSON/CSV reports. It supports real-only filtering and a strict real-world acceptance mode. Acceptance requires a minimum sample count, foreground mean IoU, and coverage/threshold compliance for every foreground class. Thresholds are project gates and must be justified for the target use case. Synthetic metrics remain synthetic-only evidence. Use validation for iteration and preserve the held-out test split for final evaluation.
