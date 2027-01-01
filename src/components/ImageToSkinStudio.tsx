@@ -5,6 +5,7 @@ import type { ShadingStyle } from "../lib/shadingEngine";
 import { analyzeCharacterReference, type CharacterAnalysis } from "../lib/imageToSkinAnalysis";
 import { getSkinUvFaces, SKIN_PARTS, type SkinPart } from "../lib/skinUv";
 import { analyzeGeneratedTexture, type GeneratedTextureReport, type MaskRefinement } from "../lib/imageToSkinPipeline";
+import OnnxModelPanel from "./OnnxModelPanel";
 
 type Props = {
   onApply: (pixels: string[], model: "Classic" | "Slim", parts: SkinPart[]) => void;
@@ -121,6 +122,7 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
             </label>
             <span className="image-skin-filename">{fileName || "PNG · JPG · WebP · Max 10 MB"}</span>
             <p className="helper-copy">Local analysis estimates the silhouette and color regions. It is a heuristic assistant, not a trained semantic AI model; hair, clothing, and accessories need visual review.</p>
+            <OnnxModelPanel source={source} onAnalysis={setAnalysis}/>
             {analysis && <div className="image-skin-diagnostics"><strong>Character analysis</strong>{analysis.detections.map(item=><div className="image-skin-detection" key={item.label}><span>{item.label}<small>{item.detail}</small></span><b>{Math.round(item.confidence*100)}%</b></div>)}</div>}
           </div>
           <div className="image-skin-config">
