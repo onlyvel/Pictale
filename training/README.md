@@ -42,3 +42,19 @@ The ONNX model and JSON manifest are a pair. Keep artifacts private until datase
 ## Limitations
 
 This first pipeline learns semantic segmentation only. It does not learn conversion from a reference image into a complete 64×64 skin. Small or biased datasets produce misleading metrics; preserve the test split for final evaluation.
+
+## Evaluate an exported ONNX model
+
+After training/export, evaluate the ONNX file against an approved dataset split. The evaluator uses the preprocessing and class order recorded in the exported runtime manifest and reports a confusion matrix, per-class IoU/Dice, and foreground macro averages.
+
+```bash
+python training/evaluate_onnx.py \
+  --model artifacts/pictale-segmentation.onnx \
+  --model-manifest artifacts/pictale-model-manifest.json \
+  --dataset-manifest dataset/manifest.json \
+  --classes training/classes.example.json \
+  --split test \
+  --output artifacts/onnx-test-evaluation.json
+```
+
+Run this on the held-out `test` split only after model choices are finalized. A synthetic test split measures agreement with generated masks; it is not evidence of real-photo generalization. For real-world evaluation, build a separate permission-cleared test set with independently reviewed masks and keep source identities isolated from training.
