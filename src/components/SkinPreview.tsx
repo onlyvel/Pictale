@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { Raycaster, Vector2 } from "three";
+import { Raycaster, Vector2, type Mesh } from "three";
 import { SkinViewer } from "skinview3d";
 import { getSkinUvFaceAt, type SkinPart } from "../lib/skinUv";
 import type { LightingSettings } from "../lib/skinLighting";
@@ -102,7 +102,7 @@ export default function SkinPreview({ pixels, model, environment, materialProfil
         PARTS.forEach(({ key }) => {
           const part = viewer.playerObject.skin[key];
           [part.innerLayer, part.outerLayer].forEach(layer => {
-            const materials = Array.isArray(layer.material) ? layer.material : [layer.material];
+            const mesh = layer as unknown as Mesh;\n            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
             materials.forEach(material => {
               material.opacity = materialSettings.opacity;
               material.transparent = materialSettings.transparent;
