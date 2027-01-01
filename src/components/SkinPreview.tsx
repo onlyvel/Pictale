@@ -16,6 +16,7 @@ type SkinPreviewProps = {
   pixels: string[];
   model: "Classic" | "Slim";
   environment: "Studio" | "Dark" | "Warm";
+  materialProfile: "Standard" | "Ghost" | "Cutout";
   outerLayerVisible: boolean;
   outerLayerOpacity: number;
   layerVisibility: LayerVisibility;
@@ -41,7 +42,7 @@ function makeSkinDataUrl(pixels: string[], model: "Classic" | "Slim", outerLayer
   return texture.toDataURL("image/png");
 }
 
-export default function SkinPreview({ pixels, model, environment, outerLayerVisible, outerLayerOpacity, layerVisibility, lighting, onSelectPart }: SkinPreviewProps) {
+export default function SkinPreview({ pixels, model, environment, materialProfile, outerLayerVisible, outerLayerOpacity, layerVisibility, lighting, onSelectPart }: SkinPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useRef<SkinViewer | null>(null);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
@@ -109,6 +110,31 @@ export default function SkinPreview({ pixels, model, environment, outerLayerVisi
       bodyPart.outerLayer.visible = layerVisibility[label].outer && outerLayerVisible;
     });
   }, [layerVisibility, outerLayerVisible, model, pixels]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    const settings = materialProfile === "Ghost"
+      ? { opacity: 0.68, transparent: true, alphaTest: 0, depthWrite: false }
+      : materialProfile === "Cutout"
+        ? { opacity: 1, transparent: false, alphaTest: 0.5, depthWrite: true }
+        : { opacity: 1, transparent: false, alphaTest: 0, depthWrite: true };
+    PARTS.forEach(({ key }) => {
+      const part = viewer.playerObject.skin[key];
+      [part.innerLayer, part.outerLayer].forEach(layer => {
+        const raw = layer.material;
+        const materials = Array.isArray(raw) ? raw : [raw];
+        materials.forEach(material => {
+          material.opacity = settings.opacity;
+          material.transparent = settings.transparent;
+          material.alphaTest = settings.alphaTest;
+          material.depthWrite = settings.depthWrite;
+          material.needsUpdate = true;
+        });
+      });
+    });
+    viewer.render();
+  }, [materialProfile, model, pixels]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
