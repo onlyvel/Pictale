@@ -157,6 +157,7 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Skin UV atlas definitions | Available | Face-level UV rectangles for six faces across six body parts and two texture layers |
 | UV Guide overlay | Available | Per-face outlines and labels, with selected part/face highlighting |
 | Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |
+| Outer layer visibility and opacity | Available | Non-destructive canvas and 3D preview controls; exported texture pixels are preserved |
 | Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
 | Rectangle selection | Available | Drag to select a rectangular texture region; drag inside an existing selection to move its pixels |
 | Selection transforms | Available | Copy/paste selected regions and flip them horizontally or vertically; operations are undoable |
