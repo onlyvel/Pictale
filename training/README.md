@@ -170,3 +170,17 @@ The Image-to-Skin AI panel automatically checks for a same-origin model bundle a
 Vite serves these files at `/models/pictale-segmentation.onnx` and `/models/pictale-model-manifest.json`. Add only a reviewed, compatible release pair. The browser checks HTTP availability and the 250 MB model-size ceiling before enabling inference. If the files are absent, the existing manual ONNX + manifest picker remains available. The model is fetched from the deployed app's own origin; no third-party model URL is silently contacted. Model weights and reference images are not uploaded to a PICTALE backend.
 
 The current synthetic-only checkpoint is not automatically installed as a production default. Do not copy it into `public/models` and label it production-ready: real-world validation and licensing review remain outstanding. This integration provides the automatic loading path and safe manual fallback, not a claim that a vetted production checkpoint exists.
+
+
+## Real-world-only training (P3.19)
+
+Use PICTALE_RealWorld_Training.ipynb in Google Colab after P3.18 annotation and independent review have produced a permission-cleared dataset. This notebook does not generate synthetic samples. Store the dataset in Google Drive at pictale/real-world-dataset/, with manifest.json, classes.json, and every referenced image, skin, and approved mask. Copy classes.real-world.example.json to that folder as classes.json; its seven IDs match the Dataset Lab contract (0 background, 1 foreground, 2 hair, 3 clothing, 4 accessory, 5 skin, 6 face).
+
+The notebook performs the real-world readiness gate, dataset-quality audit, dataset-intelligence audit, real-only training, ONNX bundle validation, and held-out test evaluation. It saves artifacts to pictale/real-world-training-artifacts/.
+
+The training command supports:
+- --real-world-only: exclude samples marked synthetic.
+- --require-real-world: implies real-world-only and requires the minimum counts below.
+- --min-real-train, --min-real-validation, --min-real-test: default minimums 50 / 10 / 10.
+
+When the real-world gate is enabled, training additionally checks recognized permission/provenance fields, reviewer records, and sourceGroupId split isolation. It fails closed when the real-world sample counts are insufficient. These thresholds are workflow safeguards, not statistically justified sample-size guarantees. Do not lower them merely to force training to start. The model must be evaluated on the untouched real-world test split before any promotion; synthetic-only metrics are not acceptable evidence of real-world generalization.
