@@ -165,7 +165,7 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Line / rectangle / ellipse | Available | Drag-to-draw pixel-rasterized geometry with live preview; rectangle and ellipse support outline or filled mode |
 | Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |
 | Import integrity | Available | Accepts 64 × 64 and legacy 64 × 32 textures; mirrors legacy limb faces into the modern left-limb UVs and rejects unsupported dimensions |
-| Shading style selector | UI only | Preset selection; no shading engine yet |
+| Shading style selector | Available | Overshading, Hive-inspired, Hue Shifting, Pillow Shading, and Light Source presets |\n| Procedural shading engine | Available | Applies style-specific pixel color transforms with adjustable strength; respects UV part/face/layer filters and is undoable |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
 
