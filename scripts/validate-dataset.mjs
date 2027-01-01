@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { readFile, access } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { readFile, realpath } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 const manifestPath = path.resolve(process.argv[2] ?? "dataset/manifest.json");
 const root = path.dirname(manifestPath);
@@ -12,15 +12,49 @@ const allowedPermissions = new Set(["created_by_contributor", "explicit_permissi
 const required = (value, label) => {
   if (value === undefined || value === null || value === "") errors.push(`${label} is required`);
 };
-const validateAsset = async (asset, label) => {
+const inside = (base, target) => target === base || target.startsWith(base + path.sep);
+
+let rootReal;
+try {
+  rootReal = await realpath(root);
+} catch {
+  console.error(`Dataset directory does not exist: ${root}`);
+  process.exit(1);
+}
+
+const assetHashes = new Map();
+const validateAsset = async (asset, label, split) => {
   if (!asset || typeof asset !== "object") { errors.push(`${label} must be an asset object`); return; }
   required(asset.path, `${label}.path`);
   required(asset.mimeType, `${label}.mimeType`);
   if (!asset.path) return;
-  if (path.isAbsolute(asset.path) || asset.path.split(/[\\/]/).includes("..")) errors.push(`${label}.path must stay inside the dataset directory`);
+  if (path.isAbsolute(asset.path) || asset.path.split(/[\\/]/).includes("..")) {
+    errors.push(`${label}.path must stay inside the dataset directory`);
+    return;
+  }
   if (!allowedMime.has(asset.mimeType)) errors.push(`${label}.mimeType is unsupported`);
-  try { await access(path.resolve(root, asset.path)); } catch { errors.push(`${label} file does not exist: ${asset.path}`); }
-  if (asset.sha256 && !/^[a-f0-9]{64}$/.test(asset.sha256)) errors.push(`${label}.sha256 must be a lowercase SHA-256 digest`);
+  try {
+    const resolved = await realpath(path.resolve(rootReal, asset.path));
+    if (!inside(rootReal, resolved)) {
+      errors.push(`${label}.path resolves outside the dataset directory`);
+      return;
+    }
+    const bytes = await readFile(resolved);
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    if (asset.sha256 && !/^[a-f0-9]{64}$/.test(asset.sha256)) {
+      errors.push(`${label}.sha256 must be a lowercase SHA-256 digest`);
+    } else if (asset.sha256 && asset.sha256 !== digest) {
+      errors.push(`${label}.sha256 does not match the file contents`);
+    } else if (!asset.sha256) {
+      warnings.push(`${label} has no SHA-256 digest; add one for reproducibility`);
+    }
+    const previousSplit = assetHashes.get(digest);
+    if (previousSplit && previousSplit !== split) {
+      errors.push(`${label} duplicates an asset used in the ${previousSplit} split`);
+    } else assetHashes.set(digest, split);
+  } catch {
+    errors.push(`${label} file does not exist or cannot be read: ${asset.path}`);
+  }
 };
 
 let manifest;
@@ -35,31 +69,40 @@ required(manifest.dataset, "dataset");
 required(manifest.version, "version");
 if (!Array.isArray(manifest.samples)) errors.push("samples must be an array");
 const ids = new Set();
+const sourceSplits = new Map();
 const splitCounts = { train: 0, validation: 0, test: 0 };
 for (const [index, sample] of (manifest.samples ?? []).entries()) {
+  if (!sample || typeof sample !== "object") { errors.push(`samples[${index}] must be an object`); continue; }
   const label = `samples[${index}]`;
   required(sample.id, `${label}.id`);
-  if (ids.has(sample.id)) errors.push(`${label}.id duplicates "${sample.id}"`);
-  ids.add(sample.id);
+  if (sample.id && ids.has(sample.id)) errors.push(`${label}.id duplicates "${sample.id}"`);
+  if (sample.id) ids.add(sample.id);
   if (!["Classic", "Slim"].includes(sample.model)) errors.push(`${label}.model must be Classic or Slim`);
   if (!["train", "validation", "test"].includes(sample.split)) errors.push(`${label}.split is invalid`);
   else splitCounts[sample.split]++;
-  await validateAsset(sample.image, `${label}.image`);
-  await validateAsset(sample.skin, `${label}.skin`);
+  if (sample.sourceGroupId) {
+    const previous = sourceSplits.get(sample.sourceGroupId);
+    if (previous && previous !== sample.split) errors.push(`${label}.sourceGroupId "${sample.sourceGroupId}" appears in both ${previous} and ${sample.split} splits`);
+    else sourceSplits.set(sample.sourceGroupId, sample.split);
+  } else warnings.push(`${label} has no sourceGroupId; cross-split identity leakage cannot be checked`);
+  await validateAsset(sample.image, `${label}.image`, sample.split);
+  await validateAsset(sample.skin, `${label}.skin`, sample.split);
   required(sample.license?.name, `${label}.license.name`);
   required(sample.license?.source, `${label}.license.source`);
   if (!allowedPermissions.has(sample.license?.permission)) errors.push(`${label}.license.permission is missing or not approved`);
   if (!["unannotated", "in_progress", "reviewed", "approved"].includes(sample.annotations?.status)) errors.push(`${label}.annotations.status is invalid`);
   for (const [regionIndex, region] of (sample.annotations?.regions ?? []).entries()) {
     for (const key of ["x", "y", "width", "height"]) if (typeof region[key] !== "number" || region[key] < 0 || region[key] > 1 || ((key === "width" || key === "height") && region[key] === 0)) errors.push(`${label}.annotations.regions[${regionIndex}].${key} must be within normalized 0..1 bounds`);
+    if (typeof region.x === "number" && typeof region.width === "number" && region.x + region.width > 1) errors.push(`${label}.annotations.regions[${regionIndex}] extends beyond the right image boundary`);
+    if (typeof region.y === "number" && typeof region.height === "number" && region.y + region.height > 1) errors.push(`${label}.annotations.regions[${regionIndex}] extends beyond the bottom image boundary`);
   }
-  if (sample.annotations?.segmentation) await validateAsset(sample.annotations.segmentation, `${label}.annotations.segmentation`);
+  if (sample.annotations?.segmentation) await validateAsset(sample.annotations.segmentation, `${label}.annotations.segmentation`, sample.split);
   if (sample.annotations?.status === "approved" && !sample.annotations?.reviewer) errors.push(`${label} approved annotations require a reviewer`);
 }
 if (manifest.samples?.length && !splitCounts.train) warnings.push("No training samples are assigned yet.");
 if (manifest.samples?.length && !splitCounts.validation) warnings.push("No validation split is assigned yet.");
 if (manifest.samples?.length && !splitCounts.test) warnings.push("No test split is assigned yet.");
-if (warnings.length) for (const warning of warnings) console.warn(`WARN: ${warning}`);
+for (const warning of warnings) console.warn(`WARN: ${warning}`);
 if (errors.length) {
   for (const error of errors) console.error(`ERROR: ${error}`);
   console.error(`Dataset validation failed with ${errors.length} error(s).`);
