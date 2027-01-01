@@ -48,7 +48,7 @@ function nearestColor(r: number, g: number, b: number, palette: string): string 
   return String(distance);
 }
 
-function sampleRegion(source: ImageData, region: Region, u: number, v: number, face: SkinFace): [number, number, number, number] {
+function sampleRegion(source: ImageData, region: Region, u: number, v: number, face: SkinFace, bounds?: ImageToSkinOptions["sourceBounds"], foregroundMask?: Uint8Array): [number, number, number, number] {
   let sx = u, sy = v;
   if (face === "Back") sx = 1 - u;
   if (face === "Left") sx = 0.12 + u * 0.24;
@@ -78,7 +78,7 @@ export function generateSkinFromImage(source: ImageData, options: ImageToSkinOpt
       for (let px = 0; px < face.width; px++) {
         const u = (px + 0.5) / face.width;
         const v = (py + 0.5) / face.height;
-        const [r, g, b, a] = sampleRegion(source, region, u, v, face.face);
+        const [r, g, b, a] = sampleRegion(source, region, u, v, face.face, options.sourceBounds, options.foregroundMask);
         if (a < 48) continue;
         let chosen = palette[0];
         let best = Number.POSITIVE_INFINITY;
