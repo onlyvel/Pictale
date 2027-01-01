@@ -1,6 +1,6 @@
 # PICTALE — AI Training Foundations (P3.1–P3.2)
 
-This document describes the shipped integration and dataset foundations. It does not claim that PICTALE has trained or bundled a production model.
+This document describes the shipped integration, synthetic training experiment, and dataset foundations. The current checkpoint is not a production-ready model.
 
 ## P3.1 — ONNX inference integration
 
@@ -111,7 +111,7 @@ A PyTorch U-Net segmentation training starter is available in `training/`. It re
 
 Open `training/PICTALE_Colab_Training.ipynb` in Google Colab and run the cells in order. It generates the default 1,000-sample synthetic dataset, validates it, stores a ZIP archive on Drive, and trains the segmentation starter model. Store output artifacts on Drive so checkpoints and metrics survive Colab session resets. The default notebook settings are starting points, not guaranteed optimal settings; reduce batch size if GPU memory is limited.
 
-The pipeline currently trains semantic segmentation only. It does not yet train the image-to-64×64-skin transformation. No actual training has been run because the repository has no approved dataset or masks. See `training/README.md` for the data contract and run instructions.
+The pipeline currently trains semantic segmentation only. It does not yet train the image-to-64×64-skin transformation. A synthetic 1,000-sample training run was completed in Google Colab. The exported ONNX model passed runtime validation and evaluation on 100 synthetic test samples. These results do not establish performance on real character images. See `training/README.md` for the data contract and run instructions.
 
 ## Phase completion status
 
@@ -129,3 +129,12 @@ The pipeline currently trains semantic segmentation only. It does not yet train 
 | Human-reviewed annotations | Not populated |
 
 P3.3 training must wait until a legally usable model/checkpoint strategy and a sufficiently curated dataset are selected. The next practical user action is to collect permission-cleared samples and create reviewed masks in Dataset Lab.
+
+
+## P3.7 — ONNX model evaluation
+
+`training/evaluate_onnx.py` evaluates an exported ONNX segmentation model against approved masks and reports a confusion matrix, per-class IoU/Dice, and foreground macro averages. The synthetic test run evaluated 100 samples with mean IoU 0.9947389 and mean Dice 0.9973500. These are synthetic-data agreement metrics only.
+
+## P3.8 — Dataset quality analysis
+
+`training/analyze_dataset_quality.py` reports approved sample counts per split, per-class pixel distribution, missing/rare classes, ignored-pixel ratios, and reference/mask dimension mismatches. It checks file readability and class IDs but cannot establish semantic annotation correctness. Run it before retraining with the exact class configuration used by the dataset.
