@@ -144,7 +144,7 @@ export default function SkinPreview({ pixels, model, outerLayerVisible, outerLay
     });
     const hit = raycaster.intersectObjects(targets.map(target => target.root), true)[0];
     if (!hit) return;
-    let current = hit.object;
+    let current: typeof hit.object | null = hit.object;
     while (current) {
       const target = targets.find(item => item.root === current);
       if (target) {
