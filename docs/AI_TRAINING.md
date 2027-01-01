@@ -162,3 +162,15 @@ The synthetic dataset quality report completed with 1,000 approved segmentation 
 ## P3.14 — Dataset Lab Intelligence
 
 `training/analyze_dataset_intelligence.py` adds a pre-training audit for split leakage, duplicate asset hashes across splits, Classic/Slim distribution, per-class coverage, ignored-pixel ratio, connected components, tiny foreground islands, and boundary density. It exports per-sample diagnostics and a machine-readable acceptance result. These are review signals, not semantic truth or annotator confidence; flagged samples must be checked by a human. CI runs the audit against a small generated synthetic fixture as a smoke test only.
+
+## Browser inference quality diagnostics (P3.15)
+
+The browser ONNX runtime now returns per-inference diagnostics alongside the segmentation masks:
+
+- Mean per-pixel maximum-softmax confidence for logits models.
+- Fraction of pixels below the current 0.60 confidence review threshold.
+- Predicted pixel counts for each semantic class.
+- A review warning when more than 25% of pixels fall below the threshold.
+- Explicitly reports confidence as unavailable for class-map outputs; it does not fabricate a confidence score.
+
+These values are review signals, not calibrated probabilities or proof of correctness. Softmax confidence can be overconfident, especially when the model is evaluated outside its training distribution. Always inspect the generated masks and use the held-out real-world benchmark gate before considering a model suitable for real inputs.
