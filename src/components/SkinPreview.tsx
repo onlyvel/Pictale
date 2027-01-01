@@ -94,12 +94,31 @@ export default function SkinPreview({ pixels, model, environment, materialProfil
           bodyPart.innerLayer.visible = layerVisibility[label].base;
           bodyPart.outerLayer.visible = layerVisibility[label].outer && outerLayerVisible;
         });
+        const materialSettings = materialProfile === "Ghost"
+          ? { opacity: 0.68, transparent: true, alphaTest: 0, depthWrite: false }
+          : materialProfile === "Cutout"
+            ? { opacity: 1, transparent: false, alphaTest: 0.5, depthWrite: true }
+            : { opacity: 1, transparent: false, alphaTest: 0, depthWrite: true };
+        PARTS.forEach(({ key }) => {
+          const part = viewer.playerObject.skin[key];
+          [part.innerLayer, part.outerLayer].forEach(layer => {
+            const materials = Array.isArray(layer.material) ? layer.material : [layer.material];
+            materials.forEach(material => {
+              material.opacity = materialSettings.opacity;
+              material.transparent = materialSettings.transparent;
+              material.alphaTest = materialSettings.alphaTest;
+              material.depthWrite = materialSettings.depthWrite;
+              material.needsUpdate = true;
+            });
+          });
+        });
+        viewer.render();
       })
       .catch(() => {
         // Keep the last successfully rendered texture if an update cannot be loaded.
       });
     return () => { active = false; };
-  }, [pixels, model, outerLayerVisible, outerLayerOpacity, layerVisibility]);
+  }, [pixels, model, outerLayerVisible, outerLayerOpacity, layerVisibility, materialProfile]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
