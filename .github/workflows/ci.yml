@@ -16,6 +16,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate training source and notebook JSON
+        run: |
+          python -m py_compile training/train_segmentation.py
+          python -m json.tool training/classes.example.json > /dev/null
+          python -m json.tool training/PICTALE_Colab_Training.ipynb > /dev/null
       - name: Install dependencies
         run: npm install
       - name: Typecheck and build
