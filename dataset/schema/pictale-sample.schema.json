@@ -7,6 +7,7 @@
   "required": ["id", "image", "skin", "model", "split", "license", "annotations"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{1,79}$" },
+    "sourceGroupId": { "type": "string", "minLength": 1, "description": "Stable identity grouping related images/crops/skins; all members must remain in one split." },
     "image": { "$ref": "#/$defs/asset" },
     "skin": { "$ref": "#/$defs/asset" },
     "model": { "enum": ["Classic", "Slim"] },
