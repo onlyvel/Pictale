@@ -329,6 +329,7 @@ Pictale/
 │   │   ├── skinSymmetry.ts   # UV-aware bilateral mirror mapping
 │   │   ├── skinTools.ts      # Brush stamping and shape rasterization
 │   │   ├── imageToSkin.ts    # Procedural image-to-UV generation pipeline
+│   │   ├── imageToSkinAnalysis.ts # Local silhouette and semantic-hint diagnostics
 │   │   └── skinPresets.ts    # Reusable skin palette and shading presets
 │   ├── App.tsx              # Editor workspace and interactions
 │   ├── main.tsx             # React application entry
@@ -342,7 +343,7 @@ Pictale/
 └── README.md
 ```
 
-This is the current foundation layout. As the project grows, editor logic, skin data contracts, UV definitions, rendering, and AI integration should move into dedicated modules rather than accumulating in the main application component.
+This is the current foundation layout. The Image-to-Skin studio now includes local silhouette/color-region diagnostics and per-part inclusion controls. These are heuristic assists, not a trained semantic AI model: hair, clothing, and accessories are not reliably segmented, and seam correction still requires stronger UV-aware validation. The next stage is integrating a real segmentation model and replacing heuristic hints with model-backed masks.
 
 ---
 
