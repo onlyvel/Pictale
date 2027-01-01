@@ -5,6 +5,7 @@
   "samples": [
     {
       "id": "sample-0001",
+      "sourceGroupId": "contributor-character-0001",
       "image": { "path": "images/sample-0001.png", "mimeType": "image/png", "width": 512, "height": 512 },
       "skin": { "path": "skins/sample-0001.png", "mimeType": "image/png", "width": 64, "height": 64 },
       "model": "Classic",
