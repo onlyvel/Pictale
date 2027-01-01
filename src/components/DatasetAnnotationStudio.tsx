@@ -35,7 +35,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   const loadImage=(file?:File)=>{
     if(!file||!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10*1024*1024)return;
     const url=URL.createObjectURL(file),image=new Image();
-    image.onload=()=>{const width=image.naturalWidth,height=image.naturalHeight;if(width>4096||height>4096||width*height>12000000){URL.revokeObjectURL(url);return;}imageRef.current=image;maskRef.current=new Uint8Array(width*height);maskRef.current.fill(255);historyRef.current=[];setUndoCount(0);setDimensions({width,height});setSourceName(file.name);setSourceFile(file);URL.revokeObjectURL(url);};
+    image.onload=()=>{const width=image.naturalWidth,height=image.naturalHeight;if(width>4096||height>4096||width*height>12000000){URL.revokeObjectURL(url);return;}imageRef.current=image;maskRef.current=new Uint8Array(width*height);maskRef.current.fill(255);historyRef.current=[];setUndoCount(0);setLabelCoverage(0);setDimensions({width,height});setSourceName(file.name);setSourceFile(file);URL.revokeObjectURL(url);};
     image.onerror=()=>URL.revokeObjectURL(url); image.src=url;
   };
   const stamp=(event:PointerEvent<HTMLCanvasElement>)=>{
@@ -51,7 +51,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   const onPointerDown=(event:PointerEvent<HTMLCanvasElement>)=>{if(!maskRef.current)return;drawingRef.current=true;changedRef.current=false;event.currentTarget.setPointerCapture(event.pointerId);stamp(event);};
   const onPointerMove=(event:PointerEvent<HTMLCanvasElement>)=>{if(drawingRef.current)stamp(event);};
   const onPointerUp=()=>{drawingRef.current=false;changedRef.current=false;const mask=maskRef.current;if(mask?.length){let count=0;for(let i=0;i<mask.length;i++)if(mask[i]!==255)count++;setLabelCoverage(Math.round(count/mask.length*100));}};
-  const undo=()=>{const previous=historyRef.current.pop();if(!previous)return;maskRef.current=previous;setUndoCount(historyRef.current.length);redraw();};
+  const undo=()=>{const previous=historyRef.current.pop();if(!previous)return;maskRef.current=previous;setUndoCount(historyRef.current.length);let count=0;for(let i=0;i<previous.length;i++)if(previous[i]!==255)count++;setLabelCoverage(Math.round(count/previous.length*100));redraw();};
   const loadSkin=(file?:File)=>{
     if(!file||file.type!=="image/png"||file.size>2*1024*1024)return;
     const url=URL.createObjectURL(file),image=new Image();
