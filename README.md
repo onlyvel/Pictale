@@ -152,7 +152,7 @@ Pictale is in its foundation stage. The core editor, skin-aware layer controls, 
 | Hue-shift ramp | Available | Generates five coordinated colors; add to palette or replace the selected texture color with undo support |
 | Advanced palette mapping | Available | Editable five-role ramp; maps texture luminance to tonal roles while preserving transparency |
 | Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing pixels and add preset colors to the palette |
-| Image-to-Skin Studio | Available (procedural v1) | Local image upload, Classic/Slim selection, shading style, outer-layer toggle, detail level, generated 64 × 64 preview, and apply-to-editor; best suited to front-facing full-body references |
+| Image-to-Skin Studio | Available (advanced procedural pipeline) | Local image upload, heuristic segmentation, adaptive palette extraction, adjustable crop padding, mask refinement, contrast/saturation controls, per-part regeneration, and generation diagnostics; best suited to front-facing full-body references |
 | Undo / redo | Available | In-memory history, grouped by brush/eraser stroke |
 | PNG export | Available | Exports a 64 × 64 texture with transparency |
 | Texture import | Available | Accepts exact 64 × 64 modern skins and converts legacy 64 × 32 skins; unsupported dimensions are rejected instead of stretched |
@@ -176,6 +176,24 @@ Pictale is in its foundation stage. The core editor, skin-aware layer controls, 
 | Procedural shading engine | Available | Applies style-specific pixel color transforms with adjustable strength; respects UV part/face/layer filters and is undoable |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
+
+### P2 — Image-to-Skin Advanced Pipeline
+
+The Image-to-Skin workflow now includes additional deterministic processing controls:
+
+| Capability | Implementation | Limitations |
+| --- | --- | --- |
+| Adaptive palette extraction | Median-cut palette extraction from a sampled RGB histogram | Quantization may merge subtle colors |
+| Palette size control | Adjustable 4–48 color target | More colors do not guarantee better reconstruction |
+| Smart crop padding | Expands the estimated character bounds before UV sampling | Bounding-box estimation remains heuristic |
+| Segmentation assistance toggle | Enables or bypasses foreground and semantic candidate masks | Bypassing masks does not improve semantic understanding |
+| Mask refinement | Balanced, Keep details, and Clean silhouette 3×3 mask refinement | Can remove small intentional details |
+| Contrast and saturation controls | Adjusts sampled source colors before palette matching | Global adjustments can affect skin, clothing, and hair together |
+| Per-part reconstruction controls | Regenerate and apply selected body regions | Uses fixed front-reference anatomy regions |
+| Generation diagnostics | Reports visible pixels, mapped UV pixels, palette size, and coverage per body part | Diagnostics measure texture occupancy, not visual likeness |
+| Local processing | Source image and masks are processed in the browser | No server-side trained model is used |
+
+The pipeline is still a procedural front-reference-to-UV converter. It does not yet perform learned pose estimation, true semantic segmentation, multi-view reconstruction, or trained AI inference. Complex poses, occlusion, side/back views, and detailed accessories still require manual editing.
 
 ### P2 — Advanced Skin Intelligence
 
