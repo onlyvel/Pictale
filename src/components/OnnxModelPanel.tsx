@@ -59,8 +59,8 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
     setStatus("");
     setDiagnostics(null);
     try {
-      const manifest = JSON.parse(await manifestFile.text()) as OnnxSegmentationManifest;
-      const result = await runOnnxSegmentation(modelFile, source, manifest, provider);
+      const manifest = manifestFile ? JSON.parse(await manifestFile.text()) as OnnxSegmentationManifest : hostedManifest!;
+      const result = await runOnnxSegmentation(selectedModel, source, manifest, provider);
       let left = source.width, top = source.height, right = -1, bottom = -1;
       for (let y = 0; y < source.height; y++) for (let x = 0; x < source.width; x++) {
         if (result.foreground[y * source.width + x]) {
@@ -85,7 +85,8 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
         parts,
         masks: { foreground: result.foreground, hair: result.hair, clothing: result.clothing, accessories: result.accessories },
       });
-      setModelSource(modelFile || manifestFile ? "manual" : "hosted");\n      setStatus(`AI masks ready · ${result.model.id} v${result.model.version}`);
+      setModelSource(modelFile || manifestFile ? "manual" : "hosted");
+      setStatus(`AI masks ready · ${result.model.id} v${result.model.version}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "AI model inference failed.");
     } finally {
@@ -96,7 +97,8 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
   return (
     <div className="image-skin-diagnostics" style={{ marginTop: 12 }}>
       <strong>Pretrained AI · ONNX</strong>
-      <p className="helper-copy">PICTALE first checks its same-origin <code>/models</code> folder. If no approved bundle is installed, load a compatible ONNX model and manifest manually. Inference runs locally in this browser.</p>\n      <small role="status">{modelSource === "hosted" ? "Bundled model detected." : modelSource === "manual" ? "Using manually selected model." : status}</small>
+      <p className="helper-copy">PICTALE first checks its same-origin <code>/models</code> folder. If no approved bundle is installed, load a compatible ONNX model and manifest manually. Inference runs locally in this browser.</p>
+      <small role="status">{modelSource === "hosted" ? "Bundled model detected." : modelSource === "manual" ? "Using manually selected model." : status}</small>
       <label className="image-skin-field"><span>ONNX model file</span><input type="file" accept=".onnx,application/octet-stream" onChange={event => { setModelFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); }}/></label>
       <label className="image-skin-field"><span>Model manifest</span><input type="file" accept=".json,application/json" onChange={event => { setManifestFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); }}/></label>
       <label className="image-skin-field"><span>Inference backend</span><select value={provider} onChange={event => setProvider(event.target.value as "wasm" | "webgpu")}><option value="wasm">WASM · compatible</option><option value="webgpu">WebGPU · experimental</option></select></label>
