@@ -81,7 +81,7 @@ These are targets, not minimum dataset requirements. Keep the test split untouch
 
 ### Annotation workflow
 
-PICTALE now includes a local browser annotator under **Dataset Lab** in the editor header. It exports a grayscale class-ID mask and a sample JSON record. Copy the original reference image, exported mask, and paired skin into the dataset folders, then append the record to the manifest's `samples` array. The exported annotation status is `in_progress` by design. A human reviewer must inspect it, set status to `approved`, and add the reviewer before the training script will consume it. The annotator is manual; it does not generate labels automatically.
+PICTALE now includes a local browser annotator under **Dataset Lab** in the editor header. Upload a character reference and its matching 64×64 skin PNG, select Classic/Slim, and paint the labels. Export downloads four files: reference image, paired skin, grayscale class-ID mask, and sample JSON. Put the three image files in the dataset folders named by the JSON, then append that JSON object to the manifest. The exported annotation status is `in_progress` by design. A human reviewer must inspect it, set status to `approved`, and add the reviewer before the training script will consume it. The annotator is manual; it does not generate labels automatically.
 
 ### Annotation rules
 
