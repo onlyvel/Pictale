@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "validate:dataset": "node scripts/validate-dataset.mjs",
     "validate:intake": "node scripts/validate-contribution-intake.mjs",
-    "import:annotations": "node scripts/import-annotation-bundles.mjs"
+    "import:annotations": "node scripts/import-annotation-bundles.mjs",
+    "review:annotations": "node scripts/apply-annotation-reviews.mjs --manifest dataset/manifest.json --reviews dataset/reviews"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
