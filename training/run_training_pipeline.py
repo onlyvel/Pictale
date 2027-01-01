@@ -59,6 +59,7 @@ def main() -> int:
     classes_path = args.classes.resolve()
     output = args.output.resolve()
     root = manifest_path.parent
+    script_dir = Path(__file__).resolve().parent
     if not manifest_path.is_file():
         parser.error(f"Dataset manifest does not exist: {manifest_path}")
     if not classes_path.is_file():
@@ -105,7 +106,7 @@ def main() -> int:
 
         if args.profile == "real-world":
             run_stage("real-world readiness gate", command_for(
-                Path(__file__).with_name("validate_real_world_readiness.py"),
+                script_dir / "validate_real_world_readiness.py"),
                 "--manifest", active_manifest, "--output", output / "real-world-readiness.json",
                 "--min-train", args.min_real_train, "--min-validation", args.min_real_validation,
                 "--min-test", args.min_real_test), root, records)
