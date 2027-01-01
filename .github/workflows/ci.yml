@@ -22,7 +22,7 @@ jobs:
           python-version: "3.11"
       - name: Validate training source and notebook JSON
         run: |
-          python -m py_compile training/train_segmentation.py training/evaluate_onnx.py training/analyze_dataset_quality.py scripts/generate-synthetic-dataset.py
+          python -m py_compile training/train_segmentation.py training/evaluate_onnx.py training/analyze_dataset_quality.py training/validate_model_bundle.py scripts/generate-synthetic-dataset.py
           python -m json.tool training/classes.example.json > /dev/null
           python -m json.tool training/PICTALE_Colab_Training.ipynb > /dev/null
       - name: Synthetic dataset generation smoke test
