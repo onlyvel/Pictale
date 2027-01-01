@@ -37,7 +37,7 @@ Keep all examples from one character/source identity in a single split. Never di
 
 - `schema/pictale-sample.schema.json`: JSON Schema for a training sample.
 - `manifest.example.json`: starter manifest with placeholder asset paths.
-- `../scripts/validate-dataset.mjs`: local manifest and file validator.
+- `../scripts/validate-dataset.mjs`: local manifest and file validator.\n- `../scripts/import-annotation-bundles.mjs`: imports Annotation Studio export folders without auto-approving samples.
 
 
 ## Real-world collection and review (P3.12)
