@@ -116,3 +116,19 @@ The gate checks provenance fields, recognized permission categories, approved ma
 
 
 See [Real-World Dataset Collection Protocol](../docs/REAL_WORLD_DATA_COLLECTION.md) for contributor data intake, permission handling, annotation review, and split-isolation requirements. A checklist template is available at dataset/annotation-review.example.json.
+
+
+## Multi-model benchmark and acceptance gate (P3.13)
+
+Compare one or more ONNX model/manifest pairs against the same approved validation or held-out test samples:
+
+```bash
+python training/benchmark_models.py \
+  --dataset-manifest dataset/manifest.json \
+  --classes training/classes.example.json \
+  --model artifacts/pictale-segmentation.onnx artifacts/pictale-model-manifest.json \
+  --split test \
+  --output artifacts/model-benchmark.json
+```
+
+Repeat `--model ONNX_PATH MANIFEST_PATH` to compare additional models. The report contains dataset origin counts, confusion matrices, per-class IoU/Dice, lowest-scoring sample IDs, and a CSV summary. Use `--real-world-only --require-real-world` for a real-only acceptance run. Acceptance checks sample count, foreground macro IoU, and every foreground class IoU; thresholds are configurable with `--min-samples`, `--min-mean-iou`, and `--min-class-iou`. Exit code 2 means one or more model acceptance gates failed. Do not treat synthetic-only scores as evidence of real-world generalization. Keep the test split locked until model selection is complete.
