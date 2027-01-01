@@ -22,7 +22,7 @@ jobs:
           python-version: "3.11"
       - name: Validate training source and notebook JSON
         run: |
-          python -m py_compile training/train_segmentation.py training/evaluate_onnx.py training/analyze_dataset_quality.py training/validate_model_bundle.py training/package_model.py training/validate_real_world_readiness.py training/benchmark_models.py training/analyze_dataset_intelligence.py training/run_training_pipeline.py scripts/generate-synthetic-dataset.py
+          python -m py_compile training/train_segmentation.py training/evaluate_onnx.py training/analyze_dataset_quality.py training/validate_model_bundle.py training/package_model.py training/validate_real_world_readiness.py training/benchmark_models.py training/analyze_dataset_intelligence.py training/run_training_pipeline.py training/compare_generalization.py training/test_compare_generalization.py scripts/generate-synthetic-dataset.py
           python -m json.tool training/classes.example.json > /dev/null
           python -m json.tool dataset/annotation-review.example.json > /dev/null
           python -m json.tool dataset/contribution-intake.example.json > /dev/null
@@ -31,6 +31,8 @@ jobs:
           python -m json.tool training/classes.real-world.example.json > /dev/null
           python training/run_training_pipeline.py --help > /dev/null
           python training/package_model.py --help > /dev/null
+          python training/compare_generalization.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_compare_generalization.py' -v
       - name: Validate dataset ingestion and review scripts
         run: |
           node --check scripts/import-annotation-bundles.mjs
