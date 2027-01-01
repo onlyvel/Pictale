@@ -15,10 +15,10 @@ const UNLABELLED = 255;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const SAFE_ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,79}$/;
 type Props = { onClose: () => void };
-type Counts = Record<number, number>;
+type Counts = { [key: number]: number; unlabelled?: number };
 
 const countLabels = (mask: Uint8Array): Counts => {
-  const counts: Counts = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, unlabelled: 0 } as Counts;
+  const counts: Counts = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, unlabelled: 0 };
   for (const value of mask) {
     if (value === UNLABELLED) counts.unlabelled = (counts.unlabelled ?? 0) + 1;
     else counts[value] = (counts[value] ?? 0) + 1;
