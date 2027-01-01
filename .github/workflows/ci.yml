@@ -27,6 +27,7 @@ jobs:
           python -m json.tool training/PICTALE_Colab_Training.ipynb > /dev/null
       - name: Synthetic dataset generation smoke test
         run: |
+          python -m pip install --quiet Pillow
           python scripts/generate-synthetic-dataset.py --output /tmp/pictale-synthetic --samples 30 --seed 42
           node scripts/validate-dataset.mjs /tmp/pictale-synthetic/manifest.json
       - name: Install dependencies
