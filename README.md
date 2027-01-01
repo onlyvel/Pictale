@@ -149,14 +149,14 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Eyedropper | Available | Sample a non-transparent pixel |
 | Color palette | Available | Built-in swatches plus up to 48 locally persisted custom colors |
 | Hex color input | Available | Direct color value entry and custom palette creation |
-| Hue-shift ramp | Available | Generates five coordinated colors; add to palette or replace the selected texture color with undo support |\n| Advanced palette mapping | Available | Maps existing pixel luminance to five tonal roles while preserving transparency; undoable |\n| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing texture pixels and add colors to the custom palette |
+| Hue-shift ramp | Available | Generates five coordinated colors; add to palette or replace the selected texture color with undo support |\n| Advanced palette mapping | Available | Editable five-role ramp; maps texture luminance to tonal roles while preserving transparency |\n| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing pixels and add preset colors to the palette |\n| Advanced palette mapping | Available | Maps existing pixel luminance to five tonal roles while preserving transparency; undoable |\n| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing texture pixels and add colors to the custom palette |
 | Undo / redo | Available | In-memory history, grouped by brush/eraser stroke |
 | PNG export | Available | Exports a 64 × 64 texture with transparency |
 | Texture import | Available | Accepts exact 64 × 64 modern skins and converts legacy 64 × 32 skins; unsupported dimensions are rejected instead of stretched |
 | Classic / Slim selector | Available | Switches the actual preview arm geometry |
 | Skin UV atlas definitions | Available | Face-level UV rectangles for six faces across six body parts and two texture layers |
 | UV Guide overlay | Available | Per-face outlines and labels, with selected part/face highlighting |
-| Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |\n| Per-part layer visibility | Available | Independently toggles Base and Outer geometry for all six body parts in the 2D canvas and 3D preview |\n| 3D body-part picking | Available | Three.js raycasting selects a character part and synchronizes the 2D UV filter |\n| Lighting engine | Available | Real skinview3d ambient and camera-light controls with four lighting profiles and manual adjustment |
+| Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |\n| Per-part layer visibility | Available | Independently toggles Base and Outer for each body part in the canvas and 3D preview |\n| 3D body-part picking | Available | Raycasting selects the nearest visible character part and synchronizes the UV editor filter |\n| Lighting engine | Available | Real ambient and camera-light controls with four profiles and manual adjustment |\n| Per-part layer visibility | Available | Independently toggles Base and Outer geometry for all six body parts in the 2D canvas and 3D preview |\n| 3D body-part picking | Available | Three.js raycasting selects a character part and synchronizes the 2D UV filter |\n| Lighting engine | Available | Real skinview3d ambient and camera-light controls with four lighting profiles and manual adjustment |
 | Outer layer visibility and opacity | Available | Non-destructive canvas and 3D preview controls; exported texture pixels are preserved |
 | Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
 | Rectangle selection | Available | Drag to select a rectangular texture region; drag inside an existing selection to move its pixels |
@@ -267,7 +267,7 @@ flowchart LR
 - **Vite 6** — development server and production bundling.
 - **Lucide React** — interface iconography.
 - **Canvas 2D** — current pixel editing surface.
-- **skinview3d** — Three.js-powered Minecraft skin renderer with Classic / Slim model support.
+- **skinview3d + Three.js** — Minecraft skin renderer, raycast-based body-part picking, lighting, and Classic / Slim model support.
 - **Python + FastAPI** — planned AI service.
 
 ---
@@ -374,7 +374,7 @@ The roadmap is organized by dependencies: establish reliable skin data and editi
 | 01 | Foundation | App shell, tooling, initial canvas |
 | 02 | Core Editor | Reliable pixel operations, import, history, export |
 | 03 | Skin Core + 3D | Face-level UV atlas, selection, and initial texture validation; per-face 3D picking and lighting controls |
-| 04 | Advanced Editing | Layers, selection transforms, symmetry painting, editing quality |\n| 05 | 3D Interaction + Lighting | Part picking, independent layer visibility, lighting profiles |
+| 04 | Advanced Editing | Layers, selection transforms, symmetry painting, editing quality |\n| 05 | 3D Interaction + Lighting | Part picking, independent layer visibility, lighting profiles |\n| 05 | 3D Interaction + Lighting | Part picking, independent layer visibility, lighting profiles |
 | 06 | Color Studio | Advanced palettes, ramps, color operations |
 | 07 | Style Engine | Shading rules and style presets |
 | 08 | Image to Skin | Guided generation workflow |
