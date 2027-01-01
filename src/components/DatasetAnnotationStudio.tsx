@@ -8,10 +8,10 @@ const LABELS: Label[] = [
 ];
 type Props = { onClose: () => void };
 export default function DatasetAnnotationStudio({ onClose }: Props) {
-  const fileRef=useRef<HTMLInputElement>(null), canvasRef=useRef<HTMLCanvasElement>(null);
+  const fileRef=useRef<HTMLInputElement>(null), skinRef=useRef<HTMLInputElement>(null), canvasRef=useRef<HTMLCanvasElement>(null);
   const imageRef=useRef<HTMLImageElement|null>(null), maskRef=useRef<Uint8Array|null>(null), historyRef=useRef<Uint8Array[]>([]);
   const drawingRef=useRef(false), changedRef=useRef(false);
-  const [sourceName,setSourceName]=useState(""), [dimensions,setDimensions]=useState({width:0,height:0});
+  const [sourceName,setSourceName]=useState(""), [sourceFile,setSourceFile]=useState<File|null>(null), [skinFile,setSkinFile]=useState<File|null>(null), [model,setModel]=useState<"Classic"|"Slim">("Classic"), [dimensions,setDimensions]=useState({width:0,height:0});
   const [activeLabel,setActiveLabel]=useState(2), [brushSize,setBrushSize]=useState(18), [tool,setTool]=useState<"brush"|"eraser">("brush");
   const [undoCount,setUndoCount]=useState(0), [sampleId,setSampleId]=useState("character-0001"), [sourceGroupId,setSourceGroupId]=useState("character-group-0001");
   const [split,setSplit]=useState<"train"|"validation"|"test">("train"), [permission,setPermission]=useState("created_by_contributor");
@@ -34,7 +34,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   const loadImage=(file?:File)=>{
     if(!file||!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10*1024*1024)return;
     const url=URL.createObjectURL(file),image=new Image();
-    image.onload=()=>{const width=image.naturalWidth,height=image.naturalHeight;imageRef.current=image;maskRef.current=new Uint8Array(width*height);historyRef.current=[];setUndoCount(0);setDimensions({width,height});setSourceName(file.name);URL.revokeObjectURL(url);};
+    image.onload=()=>{const width=image.naturalWidth,height=image.naturalHeight;if(width>4096||height>4096||width*height>12000000){URL.revokeObjectURL(url);return;}imageRef.current=image;maskRef.current=new Uint8Array(width*height);historyRef.current=[];setUndoCount(0);setDimensions({width,height});setSourceName(file.name);setSourceFile(file);URL.revokeObjectURL(url);};
     image.onerror=()=>URL.revokeObjectURL(url); image.src=url;
   };
   const stamp=(event:PointerEvent<HTMLCanvasElement>)=>{
@@ -51,13 +51,13 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   const onPointerMove=(event:PointerEvent<HTMLCanvasElement>)=>{if(drawingRef.current)stamp(event);};
   const onPointerUp=()=>{drawingRef.current=false;changedRef.current=false;};
   const undo=()=>{const previous=historyRef.current.pop();if(!previous)return;maskRef.current=previous;setUndoCount(historyRef.current.length);redraw();};
-  const exportMask=()=>{
-    const width=dimensions.width,height=dimensions.height,mask=maskRef.current;if(!mask||!width||!height)return;
+  const loadSkin=(file?:File)=>{\n    if(!file||file.type!=="image/png"||file.size>2*1024*1024)return;\n    const url=URL.createObjectURL(file),image=new Image();\n    image.onload=()=>{const valid=image.naturalWidth===64&&image.naturalHeight===64;setSkinFile(valid?file:null);URL.revokeObjectURL(url);};\n    image.onerror=()=>{setSkinFile(null);URL.revokeObjectURL(url);};image.src=url;\n  };\n  const exportMask=()=>{
+    const width=dimensions.width,height=dimensions.height,mask=maskRef.current;if(!mask||!width||!height||!sourceFile||!skinFile)return;
     const output=document.createElement("canvas");output.width=width;output.height=height;const context=output.getContext("2d");if(!context)return;
     const pixels=context.createImageData(width,height);
     for(let i=0;i<mask.length;i++){const p=i*4,v=mask[i];pixels.data[p]=v;pixels.data[p+1]=v;pixels.data[p+2]=v;pixels.data[p+3]=255;}
     context.putImageData(pixels,0,0);
-    output.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="mask-"+(sampleId||"sample")+".png";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},"image/png");
+    const download=(blob:Blob,name:string)=>{const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};\n    output.toBlob(blob=>{if(blob)download(blob,"mask-"+sampleId+".png");},"image/png");\n    download(sourceFile,"reference-"+sampleId+(sourceFile.type==="image/webp"?".webp":sourceFile.type==="image/jpeg"?".jpg":".png"));\n    download(skinFile,"skin-"+sampleId+".png");
     const record={
       id:sampleId.trim(),sourceGroupId:sourceGroupId.trim(),
       image:{path:"images/"+sourceName,mimeType:sourceName.toLowerCase().endsWith(".webp")?"image/webp":sourceName.toLowerCase().endsWith(".jpg")||sourceName.toLowerCase().endsWith(".jpeg")?"image/jpeg":"image/png",width,height},
@@ -83,7 +83,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
         </div>
         <aside className="dataset-annotation-controls">
           <div className="dataset-label-list"><strong>Semantic labels</strong>{LABELS.map(label=><button key={label.id} className={activeLabel===label.id?"dataset-label active":"dataset-label"} onClick={()=>{setActiveLabel(label.id);setTool(label.id===0?"eraser":"brush");}}><i style={{background:label.color}}/><span>{label.name}</span><small>ID {label.id}</small></button>)}</div>
-          <div className="dataset-meta-fields"><strong>Sample metadata</strong>
+          <div className="dataset-meta-fields"><strong>Sample metadata</strong>\n            <label>Paired 64×64 skin (PNG)<input ref={skinRef} type="file" accept="image/png" onChange={event=>loadSkin(event.target.files?.[0])}/></label>\n            <small className="dataset-skin-status">{skinFile?"Paired skin ready · 64 × 64":"Required: upload the matching Minecraft skin PNG."}</small>\n            <label>Skin model<select value={model} onChange={event=>setModel(event.target.value as "Classic"|"Slim")}><option value="Classic">Classic</option><option value="Slim">Slim</option></select></label>
             <label>Sample ID<input value={sampleId} onChange={event=>setSampleId(event.target.value.replace(/[^a-zA-Z0-9._-]/g,"-"))}/></label>
             <label>Source group ID<input value={sourceGroupId} onChange={event=>setSourceGroupId(event.target.value.replace(/[^a-zA-Z0-9._-]/g,"-"))}/></label>
             <label>Split<select value={split} onChange={event=>setSplit(event.target.value as typeof split)}><option value="train">Train</option><option value="validation">Validation</option><option value="test">Test</option></select></label>
@@ -91,8 +91,8 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
             <label>Source / license<input value={source} onChange={event=>setSource(event.target.value)} placeholder="Where the asset came from"/></label>
             <label>Attribution<input value={attribution} onChange={event=>setAttribution(event.target.value)} placeholder="Creator or required credit"/></label>
           </div>
-          <button className="button primary full" disabled={!sourceName||!sampleId.trim()||!sourceGroupId.trim()} onClick={exportMask}><Download size={15}/> Export mask + sample JSON</button>
-          <p className="dataset-annotation-note">Mask pixels store class IDs 0–6 as grayscale values. Keep the matching source image and add the paired 64×64 skin before training. Exported sample starts as <b>in_progress</b>; it must be reviewed before training.</p>
+          <button className="button primary full" disabled={!sourceName||!skinFile||!sampleId.trim()||!sourceGroupId.trim()} onClick={exportMask}><Download size={15}/> Export mask + sample JSON</button>
+          <p className="dataset-annotation-note">Mask pixels store class IDs 0–6 as grayscale values. Upload a matching 64×64 skin PNG first. Export saves the reference image, skin, mask, and JSON separately. The sample starts as <b>in_progress</b>; it must be reviewed before training.</p>
         </aside>
       </div>
     </section>
