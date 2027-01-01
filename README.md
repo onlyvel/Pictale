@@ -151,7 +151,8 @@ Pictale is in its foundation stage. The core editor, skin-aware layer controls, 
 | Hex color input | Available | Direct color value entry and custom palette creation |
 | Hue-shift ramp | Available | Generates five coordinated colors; add to palette or replace the selected texture color with undo support |
 | Advanced palette mapping | Available | Editable five-role ramp; maps texture luminance to tonal roles while preserving transparency |
-| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing pixels and add preset colors to the palette |\n| Image-to-Skin Studio | Available (procedural v1) | Local image upload, Classic/Slim selection, shading style, outer-layer toggle, detail level, generated 64 × 64 preview, and apply-to-editor; best suited to front-facing full-body references |
+| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing pixels and add preset colors to the palette |
+| Image-to-Skin Studio | Available (procedural v1) | Local image upload, Classic/Slim selection, shading style, outer-layer toggle, detail level, generated 64 × 64 preview, and apply-to-editor; best suited to front-facing full-body references |
 | Undo / redo | Available | In-memory history, grouped by brush/eraser stroke |
 | PNG export | Available | Exports a 64 × 64 texture with transparency |
 | Texture import | Available | Accepts exact 64 × 64 modern skins and converts legacy 64 × 32 skins; unsupported dimensions are rejected instead of stretched |
@@ -326,7 +327,9 @@ Pictale/
 │   │   ├── skinImport.ts     # Legacy texture conversion and size checks
 │   │   ├── skinSelection.ts  # Rectangle selection and pixel transforms
 │   │   ├── skinSymmetry.ts   # UV-aware bilateral mirror mapping
-│   │   └── skinTools.ts      # Brush stamping and shape rasterization
+│   │   ├── skinTools.ts      # Brush stamping and shape rasterization
+│   │   ├── imageToSkin.ts    # Procedural image-to-UV generation pipeline
+│   │   └── skinPresets.ts    # Reusable skin palette and shading presets
 │   ├── App.tsx              # Editor workspace and interactions
 │   ├── main.tsx             # React application entry
 │   └── styles.css           # Application styling and responsive layout
