@@ -1,0 +1,74 @@
+import { useState } from "react";
+import { runOnnxSegmentation, type OnnxSegmentationManifest } from "../lib/aiModelRuntime";
+import type { CharacterAnalysis } from "../lib/imageToSkinAnalysis";
+import type { SkinPart } from "../lib/skinUv";
+
+type Props = { source: ImageData | null; onAnalysis: (analysis: CharacterAnalysis) => void };
+
+const maskConfidence = (mask: Uint8Array, confidence: Float32Array) => {
+  let total = 0;
+  let count = 0;
+  for (let i = 0; i < mask.length; i++) if (mask[i]) { total += confidence[i] ?? 0; count++; }
+  return count ? total / count : 0;
+};
+
+export default function OnnxModelPanel({ source, onAnalysis }: Props) {
+  const [modelFile, setModelFile] = useState<File | null>(null);
+  const [manifestFile, setManifestFile] = useState<File | null>(null);
+  const [provider, setProvider] = useState<"wasm" | "webgpu">("wasm");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+
+  const run = async () => {
+    if (!source || !modelFile || !manifestFile) return;
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      const manifest = JSON.parse(await manifestFile.text()) as OnnxSegmentationManifest;
+      const result = await runOnnxSegmentation(modelFile, source, manifest, provider);
+      let left = source.width, top = source.height, right = -1, bottom = -1;
+      for (let y = 0; y < source.height; y++) for (let x = 0; x < source.width; x++) {
+        if (result.foreground[y * source.width + x]) {
+          left = Math.min(left, x); top = Math.min(top, y);
+          right = Math.max(right, x); bottom = Math.max(bottom, y);
+        }
+      }
+      if (right < left || bottom < top) throw new Error("The selected model returned an empty foreground mask. Check its class mapping.");
+      const base = maskConfidence(result.foreground, result.confidence);
+      const detections = [
+        { label: "AI character silhouette", detail: "Foreground class predicted by the selected ONNX model.", confidence: base },
+        { label: "AI hair segmentation", detail: "Pixels mapped to the manifest hair class.", confidence: maskConfidence(result.hair, result.confidence) },
+        { label: "AI clothing segmentation", detail: "Pixels mapped to the manifest clothing class.", confidence: maskConfidence(result.clothing, result.confidence) },
+        { label: "AI accessory segmentation", detail: "Pixels mapped to the manifest accessory class.", confidence: maskConfidence(result.accessories, result.confidence) },
+        { label: "Model inference", detail: `${result.model.id} · version ${result.model.version} · ONNX Runtime Web`, confidence: base },
+      ];
+      const parts = (["Head", "Body", "Right arm", "Left arm", "Right leg", "Left leg"] as SkinPart[]).map(part => ({ part, confidence: base }));
+      onAnalysis({
+        bounds: { left, top, right, bottom },
+        detections,
+        parts,
+        masks: { foreground: result.foreground, hair: result.hair, clothing: result.clothing, accessories: result.accessories },
+      });
+      setStatus(`AI masks ready · ${result.model.id} v${result.model.version}`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "AI model inference failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="image-skin-diagnostics" style={{ marginTop: 12 }}>
+      <strong>Pretrained AI · ONNX</strong>
+      <p className="helper-copy">Load a compatible ONNX segmentation model and its matching JSON manifest. Files stay in this browser session.</p>
+      <label className="image-skin-field"><span>ONNX model file</span><input type="file" accept=".onnx,application/octet-stream" onChange={event => setModelFile(event.currentTarget.files?.[0] ?? null)}/></label>
+      <label className="image-skin-field"><span>Model manifest</span><input type="file" accept=".json,application/json" onChange={event => setManifestFile(event.currentTarget.files?.[0] ?? null)}/></label>
+      <label className="image-skin-field"><span>Inference backend</span><select value={provider} onChange={event => setProvider(event.target.value as "wasm" | "webgpu")}><option value="wasm">WASM · compatible</option><option value="webgpu">WebGPU · experimental</option></select></label>
+      <button className="button secondary full" disabled={!source || !modelFile || !manifestFile || busy} onClick={run}>{busy ? "Running AI inference…" : "Run pretrained AI analysis"}</button>
+      {status && <small>{status}</small>}
+      {error && <p className="image-skin-error" role="alert">{error}</p>}
+    </div>
+  );
+}
