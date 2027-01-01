@@ -42,10 +42,10 @@ def main() -> None:
         "format": "ONNX",
         "classes": manifest.get("classes", []),
         "training_data": {
-            "type": "procedurally generated synthetic dataset",
+            "type": ("permission-cleared real-world dataset (manifest-gated; rights still require human verification)" if args.data_profile == "real-world" else "procedurally generated synthetic dataset"),
             "samples": summary.get("approved_segmentation_samples"),
             "split_counts": summary.get("split_counts"),
-            "limitations": "Synthetic-only training data. Performance on real character photographs has not been established."
+            "limitations": ("Real-world data profile selected. Performance claims still require inspection of provenance, independent annotations, and held-out test results." if args.data_profile == "real-world" else "Synthetic-only training data. Performance on real character photographs has not been established.")
         },
         "intended_use": "Experimental local semantic-mask assistance in PICTALE Image-to-Skin.",
         "limitations": [
