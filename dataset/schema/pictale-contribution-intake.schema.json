@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pictale.dev/schemas/pictale-contribution-intake.schema.json",
+  "title": "PICTALE contributor data intake record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "contributions"],
+  "properties": {
+    "version": { "type": "string", "minLength": 1 },
+    "contributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["contributionId", "contributorId", "sourceGroupId", "assetIds", "permission", "attestation", "reviewStatus"],
+        "properties": {
+          "contributionId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$" },
+          "contributorId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$" },
+          "sourceGroupId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$" },
+          "assetIds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$" } },
+          "permission": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["basis", "trainingAllowed", "evaluationAllowed", "evidenceRef"],
+            "properties": {
+              "basis": { "enum": ["created_by_contributor", "explicit_permission", "public_domain", "approved_license"] },
+              "trainingAllowed": { "const": true },
+              "evaluationAllowed": { "const": true },
+              "commercialUseAllowed": { "type": "boolean" },
+              "redistributionAllowed": { "type": "boolean" },
+              "licenseName": { "type": "string" },
+              "sourceDescription": { "type": "string", "minLength": 3 },
+              "evidenceRef": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$", "description": "Opaque reference to privately stored evidence; never include the evidence itself or personal details." }
+            }
+          },
+          "attestation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rightsConfirmed", "noPersonalData", "trainingScopeAccepted"],
+            "properties": {
+              "rightsConfirmed": { "const": true },
+              "noPersonalData": { "const": true },
+              "trainingScopeAccepted": { "const": true }
+            }
+          },
+          "reviewStatus": { "enum": ["pending", "approved", "rejected"] },
+          "reviewerId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$" },
+          "notes": { "type": "string", "maxLength": 500 }
+        }
+      }
+    }
+  }
+}
