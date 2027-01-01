@@ -13,3 +13,20 @@ export function generateHueShiftRamp(baseHex: string, steps = 5): ColorRamp {
  colors[Math.floor(count/2)]=baseHex.toLowerCase(); return {name:"Hue-shift ramp",colors};
 }
 export function replaceExactColor(pixels:string[],source:string,target:string):string[]{return pixels.map(p=>p.toLowerCase()===source.toLowerCase()?target.toLowerCase():p);}
+
+export function remapTextureToRamp(pixels: string[], ramp: string[]): string[] {
+ if (ramp.length < 2 || ramp.some(color => !valid(color))) return [...pixels];
+ return pixels.map(pixel => {
+  if (pixel === "transparent") return pixel;
+  const match = pixel.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/i);
+  const hexMatch = pixel.match(/^#([\da-f]{6})$/i);
+  const r = match ? Number(match[1]) : hexMatch ? parseInt(hexMatch[1].slice(0,2),16) : null;
+  const g = match ? Number(match[2]) : hexMatch ? parseInt(hexMatch[1].slice(2,4),16) : null;
+  const b = match ? Number(match[3]) : hexMatch ? parseInt(hexMatch[1].slice(4,6),16) : null;
+  if (r === null || g === null || b === null) return pixel;
+  const luminance = (r * 0.2126 + g * 0.7152 + b * 0.0722) / 255;
+  const target = ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(luminance * (ramp.length - 1))))];
+  if (match && match[4] !== undefined) return `rgba(${parseInt(target.slice(1,3),16)}, ${parseInt(target.slice(3,5),16)}, ${parseInt(target.slice(5,7),16)}, ${match[4]})`;
+  return target;
+ });
+}
