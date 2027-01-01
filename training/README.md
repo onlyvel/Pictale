@@ -99,3 +99,17 @@ python training/package_model.py \
 ```
 
 The optional dataset summary adds approved sample and split counts to the model card. The package records model and manifest byte sizes and SHA-256 digests so files can be checked after transfer. The model card explicitly records synthetic-data limitations. Packaging does not certify licensing, accuracy, safety, or real-world generalization.
+
+
+## Real-world dataset readiness gate (P3.11)
+
+Before claiming real-photo generalization, collect contributor-created or permission-cleared samples, record the permission source, pair each reference with a skin and reviewed segmentation mask, and keep each source identity in one split. Synthetic samples are excluded from this gate.
+
+```bash
+python training/validate_real_world_readiness.py \
+  --manifest dataset/manifest.json \
+  --output artifacts/real-world-readiness.json \
+  --min-train 50 --min-validation 10 --min-test 10
+```
+
+The gate checks provenance fields, recognized permission categories, approved masks, reviewer records, source-group split isolation, and minimum real-sample counts. It returns a non-zero exit code when the dataset is not ready. The defaults are minimum workflow thresholds, not statistically sufficient sample sizes. A passing report does not validate the actual consent documents, interpret licenses, or prove mask correctness; independent human review and a separately held-out real-world test remain necessary.
