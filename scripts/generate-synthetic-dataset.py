@@ -34,7 +34,7 @@ def make_part(kind: str, w: int, h: int, rng: random.Random):
         for x in (2,5):
             put(x,4,eye,CLASSES["face"])
             if rng.random()<.35: put(x,3,hair,CLASSES["hair"])
-        put(3,6,(112, sixty:=70, 65),CLASSES["face"])
+        put(3,6,(112, 70, 65),CLASSES["face"])
         if rng.random()<.5:
             for x in range(w):
                 if rng.random()<.12: put(x,0,pick(rng,ACCENT),CLASSES["accessory"])
