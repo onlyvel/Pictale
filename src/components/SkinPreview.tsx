@@ -113,6 +113,15 @@ export default function SkinPreview({ pixels, model, environment, outerLayerVisi
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer) return;
+    const backgrounds = { Studio: 0xf7f6fa, Dark: 0x24232d, Warm: 0xf1e9df };
+    const renderer = (viewer as unknown as { renderer?: { setClearColor: (color: number, alpha?: number) => void } }).renderer;
+    renderer?.setClearColor(backgrounds[environment], 1);
+    viewer.render();
+  }, [environment]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
     viewer.globalLight.intensity = lighting.ambient;
     viewer.cameraLight.intensity = lighting.key;
     viewer.render();
