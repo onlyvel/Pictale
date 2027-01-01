@@ -38,3 +38,8 @@ Keep all examples from one character/source identity in a single split. Never di
 - `schema/pictale-sample.schema.json`: JSON Schema for a training sample.
 - `manifest.example.json`: starter manifest with placeholder asset paths.
 - `../scripts/validate-dataset.mjs`: local manifest and file validator.
+
+
+## Real-world collection and review (P3.12)
+
+Follow [docs/REAL_WORLD_DATA_COLLECTION.md](../docs/REAL_WORLD_DATA_COLLECTION.md) before adding contributor data. Use [annotation-review.example.json](annotation-review.example.json) as a per-sample review record. Never commit personal contact details or private permission documents. Samples require a second-person review before approval and training.
