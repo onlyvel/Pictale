@@ -50,7 +50,6 @@ def main() -> int:
         if split not in SPLITS:
             errors.append(f"{label}.split is invalid")
             continue
-        counts[split] += 1
 
         metadata = sample.get("metadata") or {}
         generator = str(metadata.get("generator", "")).lower()
@@ -58,6 +57,7 @@ def main() -> int:
         if "synthetic" in generator or source_type == "synthetic":
             continue
         real_samples += 1
+        counts[split] += 1
 
         permission = (sample.get("license") or {}).get("permission")
         if permission not in REAL_PERMISSIONS:
