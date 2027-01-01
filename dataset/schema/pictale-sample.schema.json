@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pictale.dev/schemas/pictale-sample.schema.json",
+  "title": "PICTALE training sample",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "image", "skin", "model", "split", "license", "annotations"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{1,79}$" },
+    "image": { "$ref": "#/$defs/asset" },
+    "skin": { "$ref": "#/$defs/asset" },
+    "model": { "enum": ["Classic", "Slim"] },
+    "split": { "enum": ["train", "validation", "test"] },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "source", "permission"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "permission": { "enum": ["created_by_contributor", "explicit_permission", "public_domain", "approved_license"] },
+        "attribution": { "type": "string" }
+      }
+    },
+    "annotations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["unannotated", "in_progress", "reviewed", "approved"] },
+        "segmentation": { "$ref": "#/$defs/asset" },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "x", "y", "width", "height"],
+            "properties": {
+              "label": { "enum": ["hair", "face", "skin", "shirt", "pants", "shoes", "accessory", "arm", "leg", "torso", "head"] },
+              "x": { "type": "number", "minimum": 0, "maximum": 1 },
+              "y": { "type": "number", "minimum": 0, "maximum": 1 },
+              "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+              "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+            }
+          }
+        },
+        "reviewer": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "metadata": { "type": "object" }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "mimeType"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "mimeType": { "enum": ["image/png", "image/jpeg", "image/webp"] },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    }
+  }
+}
