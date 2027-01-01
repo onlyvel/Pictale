@@ -146,3 +146,15 @@ python training/analyze_dataset_intelligence.py \
 ```
 
 The report checks source-group and exact-asset split leakage, per-split Classic/Slim counts, class coverage, ignored-pixel ratios, connected foreground components, tiny components, and mask boundary density. It emits per-sample review signals and a dataset acceptance status. Use `--fail-on-warnings` to make warnings block acceptance, or tune `--min-approved`, `--max-ignored-fraction`, and `--tiny-component-pixels` for a documented project policy. Boundary density and tiny components are diagnostics only; they do not prove an annotation is wrong. Human review remains mandatory. The script does not claim to calculate annotator confidence from pixel statistics.
+
+## Browser inference quality diagnostics (P3.15)
+
+The browser ONNX runtime now returns per-inference diagnostics alongside the segmentation masks:
+
+- Mean per-pixel maximum-softmax confidence for logits models.
+- Fraction of pixels below the current 0.60 confidence review threshold.
+- Predicted pixel counts for each semantic class.
+- A review warning when more than 25% of pixels fall below the threshold.
+- Explicitly reports confidence as unavailable for class-map outputs; it does not fabricate a confidence score.
+
+These values are review signals, not calibrated probabilities or proof of correctness. Softmax confidence can be overconfident, especially when the model is evaluated outside its training distribution. Always inspect the generated masks and use the held-out real-world benchmark gate before considering a model suitable for real inputs.
