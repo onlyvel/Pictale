@@ -24,7 +24,7 @@ def main() -> None:
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dataset-summary", type=Path)
-    args = parser.parse_args()
+    parser.add_argument("--data-profile", choices=("synthetic", "real-world"), default="synthetic")\n    args = parser.parse_args()
 
     for path in (args.model, args.manifest):
         if not path.is_file():
@@ -74,7 +74,7 @@ def main() -> None:
         "output": str(args.output),
         "files": model_card["files"],
         "model_card": str(card_path),
-        "warning": "Synthetic-only model; not validated for real-world generalization."
+        "warning": ("Real-world profile selected; independently inspect data provenance and held-out results." if args.data_profile == "real-world" else "Synthetic-only model; not validated for real-world generalization.")
     }, indent=2))
 
 
