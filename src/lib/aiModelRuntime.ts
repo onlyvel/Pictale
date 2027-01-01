@@ -45,9 +45,12 @@ const validateManifest = (manifest: OnnxSegmentationManifest) => {
   if (!manifest.id.trim() || !manifest.version.trim()) throw new Error("Model manifest needs an id and version.");
   if (!Number.isInteger(manifest.input.width) || !Number.isInteger(manifest.input.height) || manifest.input.width < 16 || manifest.input.height < 16) throw new Error("Model input dimensions must be integers of at least 16 pixels.");
   if (!Array.isArray(manifest.classes) || manifest.classes.length < 2 || !manifest.classes.some(item => ["foreground", "hair", "clothing", "accessory", "skin", "face"].includes(item.label))) throw new Error("Model manifest must define background and at least one foreground semantic class.");
+  const allowedLabels: SemanticLabel[] = ["background", "foreground", "hair", "clothing", "accessory", "skin", "face", "other"];
+  if (manifest.classes.some(item => !item || !allowedLabels.includes(item.label))) throw new Error("Model manifest contains an unsupported semantic class label.");
   if (new Set(manifest.classes.map(item => item.id)).size !== manifest.classes.length) throw new Error("Model class IDs must be unique.");
   if (manifest.classes.some((item, index) => !Number.isInteger(item.id) || item.id !== index)) throw new Error("Model class IDs must be contiguous and match output channel order, starting at 0.");
   if (manifest.classes[0]?.label !== "background") throw new Error("Semantic class 0 must be background.");
+  if (!["NCHW", "NHWC"].includes(manifest.output.layout) || !["logits", "class-map"].includes(manifest.output.kind)) throw new Error("Model output layout or kind is unsupported.");
   if (![manifest.input.scale, ...manifest.input.mean, ...manifest.input.std].every(Number.isFinite)) throw new Error("Input normalization values must be finite numbers.");
   if (manifest.input.std.some(value => value === 0)) throw new Error("Input standard deviations cannot be zero.");
 };
@@ -92,6 +95,10 @@ const decodeOutput = (data: ArrayLike<number>, dims: readonly number[], manifest
   if (dims.length !== 4 || dims[0] !== 1 || !outputWidth || !outputHeight || !classCount) {
     throw new Error("Unsupported model output. Expected a batch-1 4D segmentation tensor.");
   }
+  const expectedValues = manifest.output.kind === "class-map" ? outputWidth * outputHeight : outputWidth * outputHeight * classCount;
+  if (data.length !== expectedValues) throw new Error(`Invalid model output size: expected ${expectedValues} values, received ${data.length}.`);
+  for (let i = 0; i < data.length; i++) if (!Number.isFinite(Number(data[i]))) throw new Error(`Model output contains a non-finite value at index ${i}.`);
+  if (manifest.output.kind === "class-map" && classCount !== 1) throw new Error("Class-map output must contain exactly one channel.");
   const labels = new Uint16Array(outputWidth * outputHeight);
   const confidence = new Float32Array(outputWidth * outputHeight);
   for (let pixel = 0; pixel < labels.length; pixel++) {
@@ -106,7 +113,8 @@ const decodeOutput = (data: ArrayLike<number>, dims: readonly number[], manifest
           : pixel * classCount + classId;
       const value = Number(data[index] ?? 0);
       if (manifest.output.kind === "class-map") {
-        bestClass = Math.max(0, Math.round(value));
+        bestClass = Math.round(value);
+        if (!manifest.classes.some(item => item.id === bestClass)) throw new Error(`Model returned unknown class ID ${bestClass}.`);
         bestValue = 1;
         break;
       }
