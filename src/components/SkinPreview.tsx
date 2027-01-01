@@ -1,12 +1,25 @@
 import { useEffect, useRef } from "react";
+import { Raycaster, Vector2 } from "three";
 import { SkinViewer } from "skinview3d";
-import { getSkinUvFaceAt } from "../lib/skinUv";
+import { getSkinUvFaceAt, type SkinPart } from "../lib/skinUv";
+import type { LightingSettings } from "../lib/skinLighting";
 
+type PartKey = "head" | "body" | "rightArm" | "leftArm" | "rightLeg" | "leftLeg";
+const PARTS: Array<{ key: PartKey; label: SkinPart }> = [
+  { key: "head", label: "Head" }, { key: "body", label: "Body" },
+  { key: "rightArm", label: "Right arm" }, { key: "leftArm", label: "Left arm" },
+  { key: "rightLeg", label: "Right leg" }, { key: "leftLeg", label: "Left leg" },
+];
+
+type LayerVisibility = Record<SkinPart, { base: boolean; outer: boolean }>;
 type SkinPreviewProps = {
   pixels: string[];
   model: "Classic" | "Slim";
   outerLayerVisible: boolean;
   outerLayerOpacity: number;
+  layerVisibility: LayerVisibility;
+  lighting: LightingSettings;
+  onSelectPart: (part: SkinPart) => void;
 };
 
 function makeSkinDataUrl(pixels: string[], model: "Classic" | "Slim", outerLayerVisible: boolean, outerLayerOpacity: number) {
@@ -23,12 +36,14 @@ function makeSkinDataUrl(pixels: string[], model: "Classic" | "Slim", outerLayer
     context.fillStyle = pixel;
     context.fillRect(index % 64, Math.floor(index / 64), 1, 1);
   });
+  context.globalAlpha = 1;
   return texture.toDataURL("image/png");
 }
 
-export default function SkinPreview({ pixels, model, outerLayerVisible, outerLayerOpacity }: SkinPreviewProps) {
+export default function SkinPreview({ pixels, model, outerLayerVisible, outerLayerOpacity, layerVisibility, lighting, onSelectPart }: SkinPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useRef<SkinViewer | null>(null);
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -42,10 +57,9 @@ export default function SkinPreview({ pixels, model, outerLayerVisible, outerLay
       background: 0xf7f6fa,
       enableControls: true,
     });
-    const controls = viewer.controls;
-    controls.enableRotate = true;
-    controls.enableZoom = true;
-    controls.enablePan = false;
+    viewer.controls.enableRotate = true;
+    viewer.controls.enableZoom = true;
+    viewer.controls.enablePan = false;
     viewerRef.current = viewer;
 
     const resize = () => {
@@ -58,7 +72,7 @@ export default function SkinPreview({ pixels, model, outerLayerVisible, outerLay
 
     return () => {
       observer.disconnect();
-      controls.dispose();
+      viewer.controls.dispose();
       viewer.dispose();
       viewerRef.current = null;
     };
@@ -75,10 +89,62 @@ export default function SkinPreview({ pixels, model, outerLayerVisible, outerLay
       });
   }, [pixels, model, outerLayerVisible, outerLayerOpacity]);
 
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    PARTS.forEach(({ key, label }) => {
+      const bodyPart = viewer.playerObject.skin[key];
+      bodyPart.innerLayer.visible = layerVisibility[label].base;
+      bodyPart.outerLayer.visible = layerVisibility[label].outer && outerLayerVisible;
+    });
+  }, [layerVisibility, outerLayerVisible, model, pixels]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    viewer.globalLight.intensity = lighting.ambient;
+    viewer.cameraLight.intensity = lighting.key;
+    viewer.render();
+  }, [lighting]);
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    pointerStart.current = { x: event.clientX, y: event.clientY };
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const start = pointerStart.current;
+    pointerStart.current = null;
+    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return;
+    const viewer = viewerRef.current;
+    const canvas = canvasRef.current;
+    if (!viewer || !canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const pointer = new Vector2(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    const raycaster = new Raycaster();
+    raycaster.setFromCamera(pointer, viewer.camera);
+    for (const { key, label } of PARTS) {
+      const bodyPart = viewer.playerObject.skin[key];
+      const visibleLayers = [bodyPart.innerLayer, bodyPart.outerLayer].filter(layer => layer.visible);
+      if (raycaster.intersectObjects(visibleLayers, true).length > 0) {
+        onSelectPart(label);
+        return;
+      }
+    }
+  };
+
   return (
     <div className="skin-preview-host">
-      <canvas ref={canvasRef} aria-label={`Minecraft skin 3D preview, ${model} model`} />
-      <span className="preview-hint">Drag to rotate · Scroll to zoom</span>
+      <canvas
+        ref={canvasRef}
+        aria-label={`Minecraft skin 3D preview, ${model} model. Click a body part to select its UV region.`}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => { pointerStart.current = null; }}
+      />
+      <span className="preview-hint">Drag to rotate · Scroll to zoom · Tap a body part to edit</span>
     </div>
   );
 }
