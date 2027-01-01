@@ -23,7 +23,7 @@ This folder defines the data contract for PICTALE training. Real contributor-pro
 8. Move the three image files into `dataset/images/`, `dataset/skins/`, and `dataset/masks/` using their downloaded filenames. Append the JSON object to `manifest.json`'s `samples` array.
 9. Have another person review the mask. Only then set `annotations.status` to `approved` and add a reviewer. Training ignores masks that are not approved.
 
-The annotator stores class IDs as grayscale pixel values: 0 background, 1 foreground, 2 hair, 3 clothing, 4 accessory, 5 skin, 6 face, and 255 for unlabelled/ignored pixels. Unlabelled areas remain transparent in the preview and are ignored by the training loss, so ambiguous regions do not need to be guessed. Annotation happens locally in the browser; images and masks are not uploaded by the tool. The first version is a manual brush annotator, not automatic labeling.
+The annotator stores class IDs as grayscale pixel values: 0 background, 1 foreground, 2 hair, 3 clothing, 4 accessory, 5 skin, 6 face, and 255 for unlabelled/ignored pixels. The synthetic generator uses a separate six-class contract (0 background, 1 hair, 2 clothing, 3 accessory, 4 skin, 5 face); its generated `classes.json` must be used with its dataset. Do not mix masks from the two contracts in one training run unless they are converted to a shared taxonomy. Unlabelled areas remain transparent in the preview and are ignored by the training loss, so ambiguous regions do not need to be guessed. Annotation happens locally in the browser; images and masks are not uploaded by the tool. The first version is a manual brush annotator, not automatic labeling.
 
 ## Consent and licensing
 
