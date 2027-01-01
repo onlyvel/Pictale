@@ -58,3 +58,16 @@ python training/evaluate_onnx.py \
 ```
 
 Run this on the held-out `test` split only after model choices are finalized. A synthetic test split measures agreement with generated masks; it is not evidence of real-photo generalization. For real-world evaluation, build a separate permission-cleared test set with independently reviewed masks and keep source identities isolated from training.
+
+## Dataset quality report (P3.8)
+
+Before retraining, inspect approved masks and class balance:
+
+```bash
+python training/analyze_dataset_quality.py \
+  --manifest dataset/manifest.json \
+  --classes training/classes.example.json \
+  --output artifacts/dataset-quality-report.json
+```
+
+The report summarizes approved segmentation samples by split, per-class pixel counts/fractions, missing classes, ignored-pixel ratios, and reference-versus-mask dimensions. It exits with a non-zero status for unreadable/invalid masks or masks with no labelled pixels. Warnings flag missing or rare classes. Review warnings manually: class imbalance can be legitimate, and pixel counts do not verify semantic annotation correctness. Use the exact class configuration paired with the dataset.
