@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import SkinPreview from "./components/SkinPreview";
 import ImageToSkinStudio from "./components/ImageToSkinStudio";
+import DatasetAnnotationStudio from "./components/DatasetAnnotationStudio";
 import { getSkinUvFaceAt, getSkinUvFaces, SKIN_FACES, SKIN_PARTS, type SkinFace, type SkinPart } from "./lib/skinUv";
 import { validateSkin, type SkinValidationResult } from "./lib/skinValidation";
 import { convertLegacySkinData, isSupportedSkinDimensions } from "./lib/skinImport";
@@ -83,6 +84,7 @@ export default function App() {
   const [shadingStrength, setShadingStrength] = useState(72);
   const [validation, setValidation] = useState<SkinValidationResult | null>(null);
   const [showImageToSkin, setShowImageToSkin] = useState(false);
+  const [showDatasetAnnotator, setShowDatasetAnnotator] = useState(false);
   const [selection, setSelection] = useState<SelectionRect | null>(null);
   const [clipboard, setClipboard] = useState<PixelClipboard | null>(null);
   const [mirrorPainting, setMirrorPainting] = useState(false);
@@ -533,12 +535,14 @@ export default function App() {
         <div className="top-actions">
           <span className="save-state"><span className="status-dot" /> Local project</span>
           <button className="button secondary image-to-skin-trigger" onClick={() => setShowImageToSkin(true)}><Sparkles size={16}/> Image to Skin</button>
+          <button className="button secondary dataset-trigger" onClick={() => setShowDatasetAnnotator(true)}><Scan size={16}/> Dataset Lab</button>
           <button className="button secondary" onClick={() => importRef.current?.click()}><ImagePlus size={16}/> Import image</button>
           <input ref={importRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={importTexture} aria-label="Import texture image"/>
           <button className="button secondary" onClick={saveProject}><Save size={16}/> Save</button>
           <button className="button primary" onClick={exportPng}><Download size={16}/> Export PNG</button>
         </div>
       </header>
+      {showDatasetAnnotator && <DatasetAnnotationStudio onClose={() => setShowDatasetAnnotator(false)} />}
       {showImageToSkin && <ImageToSkinStudio onClose={() => setShowImageToSkin(false)} onApply={(nextPixels, nextModel, selectedParts) => { const selected = new Set(selectedParts); const merged = [...pixels]; for (const face of getSkinUvFaces(nextModel)) if (selected.has(face.part)) for (let y=face.y;y<face.y+face.height;y++) for (let x=face.x;x<face.x+face.width;x++) merged[y*64+x]=nextPixels[y*64+x]; commitPixels(merged); setModel(nextModel); setValidation(null); setShowImageToSkin(false); setNotice("Selected Image-to-Skin parts applied · " + nextModel); }} />}
       <section className="workspace">
         <aside className="tool-rail panel">
