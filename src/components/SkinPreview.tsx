@@ -15,6 +15,7 @@ type LayerVisibility = Record<SkinPart, { base: boolean; outer: boolean }>;
 type SkinPreviewProps = {
   pixels: string[];
   model: "Classic" | "Slim";
+  environment: "Studio" | "Dark" | "Warm";
   outerLayerVisible: boolean;
   outerLayerOpacity: number;
   layerVisibility: LayerVisibility;
@@ -40,7 +41,7 @@ function makeSkinDataUrl(pixels: string[], model: "Classic" | "Slim", outerLayer
   return texture.toDataURL("image/png");
 }
 
-export default function SkinPreview({ pixels, model, outerLayerVisible, outerLayerOpacity, layerVisibility, lighting, onSelectPart }: SkinPreviewProps) {
+export default function SkinPreview({ pixels, model, environment, outerLayerVisible, outerLayerOpacity, layerVisibility, lighting, onSelectPart }: SkinPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useRef<SkinViewer | null>(null);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
