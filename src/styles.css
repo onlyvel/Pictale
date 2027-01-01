@@ -82,3 +82,34 @@
 .image-skin-generation-report>div{display:grid;grid-template-columns:1fr auto;gap:8px;padding-top:4px;border-top:1px solid #efedf4}
 .image-skin-generation-report>div b{color:#6252c1}
 .image-skin-generation-report small{color:#99734d;line-height:1.4}
+
+
+/* Dataset annotation workshop */
+.dataset-annotation-backdrop{position:fixed;inset:0;z-index:1100;background:#17151f99;backdrop-filter:blur(5px);display:grid;place-items:center;padding:14px}
+.dataset-annotation-modal{width:min(1120px,100%);max-height:96vh;overflow:auto;background:#fff;border:1px solid #e9e6f1;border-radius:16px;box-shadow:0 24px 90px #17132140;padding:20px;display:flex;flex-direction:column;gap:16px}
+.dataset-annotation-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.dataset-annotation-header h2{font:800 22px Manrope,sans-serif;margin:4px 0;color:#292930}
+.dataset-annotation-header p{font-size:11px;color:#8e8a98;margin:0}
+.dataset-annotation-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.8fr);gap:16px;align-items:start}
+.dataset-annotation-workspace{min-width:0;display:flex;flex-direction:column;gap:9px}
+.dataset-annotation-empty{min-height:360px;border:1px dashed #cfc9e4;border-radius:12px;background:#faf9fd;color:#6757bd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:700}
+.dataset-annotation-empty small{font-size:10px;color:#9994a1;font-weight:400}
+.dataset-annotation-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dataset-annotation-toolbar .uv-toggle{display:inline-flex;align-items:center;gap:5px}
+.dataset-brush-size{display:flex;align-items:center;gap:6px;font-size:10px;color:#777080}
+.dataset-brush-size input{width:90px;accent-color:#8170df}
+.dataset-annotation-canvas-wrap{min-height:300px;max-height:65vh;display:grid;place-items:center;overflow:auto;padding:8px;border:1px solid #e8e5ef;border-radius:10px;background-color:#f5f4f7;background-image:linear-gradient(45deg,#e6e5e9 25%,transparent 25%),linear-gradient(-45deg,#e6e5e9 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e6e5e9 75%),linear-gradient(-45deg,transparent 75%,#e6e5e9 75%);background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0}
+.dataset-annotation-canvas-wrap canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;object-fit:contain;touch-action:none;cursor:crosshair;box-shadow:0 2px 12px #25252a20}
+.dataset-file-meta{font-size:9px;color:#9994a1}
+.dataset-annotation-controls{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dataset-label-list,.dataset-meta-fields{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid #eceaf3;border-radius:9px;background:#fcfbff}
+.dataset-label-list>strong,.dataset-meta-fields>strong{font-size:11px;color:#5e5968;margin-bottom:3px}
+.dataset-label{display:grid;grid-template-columns:13px 1fr auto;align-items:center;gap:8px;border:1px solid transparent;border-radius:6px;padding:6px 7px;background:transparent;text-align:left;color:#716b7d;font-size:10px}
+.dataset-label i{width:12px;height:12px;border-radius:4px;border:1px solid #00000020}
+.dataset-label small{font-size:9px;color:#a29cab}
+.dataset-label.active{background:#f1eeff;border-color:#e3ddff;color:#6252c1;font-weight:700}
+.dataset-meta-fields label{display:flex;flex-direction:column;gap:4px;padding-top:5px;border-top:1px solid #f0eef5;color:#777080;font-size:9px;font-weight:600}
+.dataset-meta-fields input,.dataset-meta-fields select{width:100%;min-width:0;border:1px solid #e8e5ef;border-radius:6px;padding:7px 8px;background:#fff;color:#55515f;font:500 10px "DM Sans",sans-serif}
+.dataset-annotation-note{margin:0;font-size:9px;line-height:1.55;color:#918b99}
+.dataset-trigger{white-space:nowrap}
+@media(max-width:760px){.dataset-annotation-backdrop{padding:6px;align-items:start}.dataset-annotation-modal{max-height:98vh;padding:13px;border-radius:12px}.dataset-annotation-layout{grid-template-columns:1fr}.dataset-annotation-canvas-wrap{min-height:220px;max-height:48vh}.dataset-annotation-canvas-wrap canvas{max-height:44vh}.dataset-annotation-empty{min-height:220px}.dataset-annotation-controls{display:grid;grid-template-columns:1fr 1fr;align-items:start}.dataset-label-list{grid-row:span 2}.dataset-annotation-controls>.button,.dataset-annotation-note{grid-column:1/-1}.dataset-trigger{font-size:0!important;padding:9px!important}.dataset-trigger svg{margin:0}}
