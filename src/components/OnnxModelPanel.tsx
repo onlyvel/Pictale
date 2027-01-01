@@ -49,6 +49,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
     meanConfidence: number | null;
     lowConfidenceFraction: number | null;
     classPixelCounts: Record<string, number>;
+    performance: { sessionCreationMs: number; preprocessingMs: number; inferenceMs: number; postprocessMs: number; totalMs: number; wasmThreads: number | null };
   } | null>(null);
 
   const run = async () => {
@@ -114,6 +115,8 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
             </>
           ) : <p className="helper-copy">This model outputs class IDs, not logits. Calibrated confidence is unavailable.</p>}
           <small>{Object.entries(diagnostics.classPixelCounts).filter(([, count]) => count > 0).map(([label, count]) => `${label}: ${count.toLocaleString()}`).join(" · ")}</small>
+          <p className="helper-copy">Runtime: {diagnostics.performance.totalMs.toFixed(0)} ms total · {diagnostics.performance.inferenceMs.toFixed(0)} ms inference · {diagnostics.performance.sessionCreationMs.toFixed(0)} ms model setup · {diagnostics.performance.preprocessingMs.toFixed(0)} ms preprocessing.</p>
+          {diagnostics.performance.wasmThreads !== null && <small>WASM worker threads: {diagnostics.performance.wasmThreads}{diagnostics.performance.wasmThreads === 1 ? " · single-thread compatibility mode" : " · adaptive mode"}</small>}
         </div>
       )}
       {error && <p className="image-skin-error" role="alert">{error}</p>}
