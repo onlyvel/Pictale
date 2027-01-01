@@ -84,3 +84,18 @@ python training/validate_model_bundle.py \
 ```
 
 The validator checks class IDs, tensor names, manifest/model input dimensions, output layout and class count, then performs a zero-input inference and rejects non-finite output. This confirms structural compatibility and basic runtime execution; it does not measure segmentation accuracy or real-image quality.
+
+
+## Reproducible model release package (P3.10)
+
+Create a release ZIP containing the ONNX model, matching runtime manifest, and a model card with SHA-256 hashes:
+
+```bash
+python training/package_model.py \
+  --model artifacts/pictale-segmentation.onnx \
+  --manifest artifacts/pictale-model-manifest.json \
+  --dataset-summary artifacts/dataset-quality-report.json \
+  --output artifacts/pictale-ai-model-release.zip
+```
+
+The optional dataset summary adds approved sample and split counts to the model card. The package records model and manifest byte sizes and SHA-256 digests so files can be checked after transfer. The model card explicitly records synthetic-data limitations. Packaging does not certify licensing, accuracy, safety, or real-world generalization.
