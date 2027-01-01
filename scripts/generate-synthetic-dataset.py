@@ -9,7 +9,7 @@ import argparse, hashlib, json, random
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-CLASSES = {"background": 0, "foreground": 1, "hair": 2, "clothing": 3, "accessory": 4, "skin": 5, "face": 6}
+CLASSES = {"background": 0, "hair": 1, "clothing": 2, "accessory": 3, "skin": 4, "face": 5}
 SKIN = [(224,176,137),(191,137,99),(133,88,62),(239,204,170),(94,62,48),(214,164,126)]
 HAIR = [(35,29,39),(75,48,39),(26,39,54),(112,71,43),(174,133,68),(42,58,45)]
 CLOTH = [(39,72,112),(132,49,62),(45,105,83),(91,65,130),(185,119,48),(55,57,67),(190,190,185)]
