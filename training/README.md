@@ -184,3 +184,33 @@ The training command supports:
 - --min-real-train, --min-real-validation, --min-real-test: default minimums 50 / 10 / 10.
 
 When the real-world gate is enabled, training additionally checks recognized permission/provenance fields, reviewer records, and sourceGroupId split isolation. It fails closed when the real-world sample counts are insufficient. These thresholds are workflow safeguards, not statistically justified sample-size guarantees. Do not lower them merely to force training to start. The model must be evaluated on the untouched real-world test split before any promotion; synthetic-only metrics are not acceptable evidence of real-world generalization.
+
+
+## End-to-end training orchestration (P3.22)
+
+Run the complete dataset-to-release workflow with one command. The orchestrator stops on the first failed gate and writes a stage-by-stage JSON report, including command, exit code, duration, and the last output lines.
+
+Synthetic pipeline smoke/training:
+
+```bash
+python training/run_training_pipeline.py \
+  --profile synthetic \
+  --manifest dataset/manifest.json \
+  --classes training/classes.example.json \
+  --output artifacts/synthetic-pipeline \
+  --epochs 30
+```
+
+Permission-cleared real-world training:
+
+```bash
+python training/run_training_pipeline.py \
+  --profile real-world \
+  --manifest /content/drive/MyDrive/pictale/real-world-dataset/manifest.json \
+  --classes /content/drive/MyDrive/pictale/real-world-dataset/classes.json \
+  --output /content/drive/MyDrive/pictale/real-world-training-artifacts \
+  --epochs 30 \
+  --min-real-train 50 --min-real-validation 10 --min-real-test 10
+```
+
+The real-world profile first filters synthetic records into a temporary manifest beside the source manifest (asset-relative paths remain intact), then enforces readiness, audits, real-only training, ONNX smoke validation, held-out test evaluation, and release packaging. The source manifest is never rewritten. The package model card records the selected data profile; selecting real-world does not independently prove consent, license validity, annotation correctness, or representative generalization. Review the reports and model card before using a checkpoint.
