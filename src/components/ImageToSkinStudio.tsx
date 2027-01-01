@@ -4,6 +4,7 @@ import { generateSkinFromImage, type ImageToSkinOptions } from "../lib/imageToSk
 import type { ShadingStyle } from "../lib/shadingEngine";
 import { analyzeCharacterReference, type CharacterAnalysis } from "../lib/imageToSkinAnalysis";
 import { getSkinUvFaces, SKIN_PARTS, type SkinPart } from "../lib/skinUv";
+import { analyzeGeneratedTexture, type GeneratedTextureReport, type MaskRefinement } from "../lib/imageToSkinPipeline";
 
 type Props = {
   onApply: (pixels: string[], model: "Classic" | "Slim") => void;
@@ -24,6 +25,13 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
   const [analysis, setAnalysis] = useState<CharacterAnalysis | null>(null);
   const [enabledParts, setEnabledParts] = useState<SkinPart[]>([...SKIN_PARTS]);
   const [error, setError] = useState("");
+  const [paletteSize,setPaletteSize]=useState(24);
+  const [contrast,setContrast]=useState(100);
+  const [saturation,setSaturation]=useState(100);
+  const [cropPadding,setCropPadding]=useState(4);
+  const [maskRefinement,setMaskRefinement]=useState<MaskRefinement>("Balanced");
+  const [useSegmentation,setUseSegmentation]=useState(true);
+  const [report,setReport]=useState<GeneratedTextureReport|null>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => () => { if (sourceUrl) URL.revokeObjectURL(sourceUrl); }, [sourceUrl]);
@@ -62,24 +70,33 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
     event.currentTarget.value = "";
   };
 
+  const buildOptions = ():ImageToSkinOptions => {
+    const pad=cropPadding/100;
+    const bounds=analysis&&useSegmentation?{
+      left:Math.max(0,analysis.bounds.left/source!.width-pad),
+      top:Math.max(0,analysis.bounds.top/source!.height-pad),
+      right:Math.min(1,(analysis.bounds.right+1)/source!.width+pad),
+      bottom:Math.min(1,(analysis.bounds.bottom+1)/source!.height+pad),
+    }:undefined;
+    return {model,shading,outerLayer,detail,sourceBounds:bounds,
+      foregroundMask:useSegmentation?analysis?.masks.foreground:undefined,
+      hairMask:useSegmentation?analysis?.masks.hair:undefined,
+      clothingMask:useSegmentation?analysis?.masks.clothing:undefined,
+      accessoryMask:useSegmentation?analysis?.masks.accessories:undefined,
+      paletteSize,contrast,saturation,maskRefinement};
+  };
+  const paintPreview = (pixels:string[]) => {
+    requestAnimationFrame(()=>{const canvas=previewRef.current,context=canvas?.getContext("2d");if(!canvas||!context)return;context.clearRect(0,0,64,64);pixels.forEach((value,index)=>{if(value==="transparent")return;context.fillStyle=value;context.fillRect(index%64,Math.floor(index/64),1,1);});});
+  };
+
   const generate = () => {
     if (!source) { setError("Upload a character image first."); return; }
     try {
-      const options: ImageToSkinOptions = { model, shading, outerLayer, detail, sourceBounds: analysis ? { left: analysis.bounds.left / source.width, top: analysis.bounds.top / source.height, right: (analysis.bounds.right + 1) / source.width, bottom: (analysis.bounds.bottom + 1) / source.height } : undefined, foregroundMask: analysis?.masks.foreground, hairMask: analysis?.masks.hair, clothingMask: analysis?.masks.clothing, accessoryMask: analysis?.masks.accessories };
-      const result = generateSkinFromImage(source, options);
+      const result = generateSkinFromImage(source,buildOptions());
       setGenerated(result);
+      setReport(analyzeGeneratedTexture(result,model,getSkinUvFaces(model)));
       setError("");
-      requestAnimationFrame(() => {
-        const canvas = previewRef.current;
-        const context = canvas?.getContext("2d");
-        if (!canvas || !context) return;
-        context.clearRect(0, 0, 64, 64);
-        result.forEach((value, index) => {
-          if (value === "transparent") return;
-          context.fillStyle = value;
-          context.fillRect(index % 64, Math.floor(index / 64), 1, 1);
-        });
-      });
+      paintPreview(result);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Generation failed.");
     }
@@ -109,16 +126,23 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
             <div className="image-skin-field"><span>Shading style</span><select value={shading} onChange={event=>setShading(event.target.value as ShadingStyle)}>{SHADING_STYLES.map(style=><option key={style} value={style}>{style}</option>)}</select></div>
             <div className="image-skin-field"><span>Outer layer</span><button className={outerLayer?"uv-toggle active":"uv-toggle"} onClick={()=>setOuterLayer(value=>!value)}>{outerLayer?"Enabled":"Disabled"}</button></div>
             <div className="image-skin-field"><span>Detail level</span><div className="segmented">{(["Low","Medium","High"] as const).map(value=><button key={value} className={detail===value?"chosen":""} onClick={()=>setDetail(value)}>{value}</button>)}</div></div>
+            <div className="image-skin-field"><span>Segmentation assistance</span><button className={useSegmentation?"uv-toggle active":"uv-toggle"} onClick={()=>setUseSegmentation(value=>!value)}>{useSegmentation?"Enabled":"Disabled"}</button></div>
+            <div className="image-skin-field"><span>Mask refinement</span><select value={maskRefinement} onChange={event=>setMaskRefinement(event.target.value as MaskRefinement)}><option>Balanced</option><option>Keep details</option><option>Clean silhouette</option></select></div>
+            <div className="image-skin-field"><span>Crop padding · {cropPadding}%</span><input type="range" min="0" max="20" value={cropPadding} onChange={event=>setCropPadding(Number(event.target.value))}/></div>
+            <div className="image-skin-field"><span>Palette colors · {paletteSize}</span><input type="range" min="4" max="48" step="4" value={paletteSize} onChange={event=>setPaletteSize(Number(event.target.value))}/></div>
+            <div className="image-skin-field"><span>Contrast · {contrast}%</span><input type="range" min="70" max="140" value={contrast} onChange={event=>setContrast(Number(event.target.value))}/></div>
+            <div className="image-skin-field"><span>Saturation · {saturation}%</span><input type="range" min="0" max="160" value={saturation} onChange={event=>setSaturation(Number(event.target.value))}/></div>
             <button className="button primary full image-skin-generate" onClick={generate} disabled={!source}><WandSparkles size={16}/> Generate skin</button>
           </div>
           <div className="image-skin-result">
             <label className="eyebrow">03 · GENERATED TEXTURE</label>
             <div className="image-skin-preview"><canvas ref={previewRef} width={64} height={64}/>{!generated&&<span>Texture preview appears here</span>}</div>
             {generated ? <>
-              <div className="image-skin-result-meta"><span><Check size={14}/> 64 × 64 texture ready</span><button className="text-action" onClick={()=>setGenerated(null)}><RotateCcw size={13}/> Reset</button></div>
+              <div className="image-skin-result-meta"><span><Check size={14}/> 64 × 64 texture ready</span><button className="text-action" onClick={()=>setGenerated(null);setReport(null)}><RotateCcw size={13}/> Reset</button></div>
+              {report&&<div className="image-skin-generation-report"><strong>Generation diagnostics</strong><span>{report.occupiedPixels} visible pixels · {report.paletteColors} colors</span><span>{report.mappedPixels} mapped UV pixels</span>{report.partCoverage.map(item=><div key={item.part}><span>{item.part}</span><b>{Math.round(item.coverage*100)}%</b></div>)}{report.warnings.map((warning,index)=><small key={index}>{warning}</small>)}</div>}
               <div className="image-skin-part-editor"><strong>Reconstruction parts</strong><p className="helper-copy">Toggle parts before applying. Disabled parts become transparent. Regenerate uses the current configuration and replaces the selected parts only.</p>{SKIN_PARTS.map(part=><label key={part}><input type="checkbox" checked={enabledParts.includes(part)} onChange={event=>setEnabledParts(current=>event.target.checked?[...current,part]:current.filter(value=>value!==part))}/>{part}<small>{Math.round((analysis?.parts.find(item=>item.part===part)?.confidence ?? 0)*100)}% map confidence</small></label>)}</div>
             </> : <p className="helper-copy">Generate to inspect the UV texture before applying it to the editor.</p>}
-            <button className="button secondary full" disabled={!source||!generated||enabledParts.length===0} onClick={()=>{if(!source||!generated)return;try{const refined=generateSkinFromImage(source,{model,shading,outerLayer,detail,sourceBounds:analysis?{left:analysis.bounds.left/source.width,top:analysis.bounds.top/source.height,right:(analysis.bounds.right+1)/source.width,bottom:(analysis.bounds.bottom+1)/source.height}:undefined,foregroundMask:analysis?.masks.foreground,hairMask:analysis?.masks.hair,clothingMask:analysis?.masks.clothing,accessoryMask:analysis?.masks.accessories});const allowed=new Set(enabledParts);const result=[...generated];for(const face of getSkinUvFaces(model)){if(allowed.has(face.part))for(let y=face.y;y<face.y+face.height;y++)for(let x=face.x;x<face.x+face.width;x++)result[y*64+x]=refined[y*64+x];}setGenerated(result);const canvas=previewRef.current;const context=canvas?.getContext("2d");if(canvas&&context){context.clearRect(0,0,64,64);result.forEach((value,index)=>{if(value==="transparent")return;context.fillStyle=value;context.fillRect(index%64,Math.floor(index/64),1,1);});}}catch(reason){setError(reason instanceof Error?reason.message:"Refinement failed.");}}}>Regenerate selected parts</button><button className="button primary full" disabled={!generated||enabledParts.length===0} onClick={()=>{if(!generated)return;const allowed=new Set(enabledParts);const result=[...generated];for(const face of getSkinUvFaces(model)){if(!allowed.has(face.part))for(let y=face.y;y<face.y+face.height;y++)for(let x=face.x;x<face.x+face.width;x++)result[y*64+x]="transparent";}onApply(result,model);}}>Apply selected parts</button>
+            <button className="button secondary full" disabled={!source||!generated||enabledParts.length===0} onClick={()=>{if(!source||!generated)return;try{const refined=generateSkinFromImage(source,buildOptions());const allowed=new Set(enabledParts);const result=[...generated];for(const face of getSkinUvFaces(model)){if(allowed.has(face.part))for(let y=face.y;y<face.y+face.height;y++)for(let x=face.x;x<face.x+face.width;x++)result[y*64+x]=refined[y*64+x];}setGenerated(result);setReport(analyzeGeneratedTexture(result,model,getSkinUvFaces(model)));paintPreview(result);}catch(reason){setError(reason instanceof Error?reason.message:"Refinement failed.");}}}>Regenerate selected parts</button><button className="button primary full" disabled={!generated||enabledParts.length===0} onClick={()=>{if(!generated)return;const allowed=new Set(enabledParts);const result=[...generated];for(const face of getSkinUvFaces(model)){if(!allowed.has(face.part))for(let y=face.y;y<face.y+face.height;y++)for(let x=face.x;x<face.x+face.width;x++)result[y*64+x]="transparent";}onApply(result,model);}}>Apply selected parts</button>
           </div>
         </div>
         {error && <p className="image-skin-error" role="alert">{error}</p>}
