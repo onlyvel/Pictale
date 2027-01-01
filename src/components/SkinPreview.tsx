@@ -135,13 +135,23 @@ export default function SkinPreview({ pixels, model, outerLayerVisible, outerLay
     );
     const raycaster = new Raycaster();
     raycaster.setFromCamera(pointer, viewer.camera);
-    for (const { key, label } of PARTS) {
+    const targets = PARTS.flatMap(({ key, label }) => {
       const bodyPart = viewer.playerObject.skin[key];
-      const visibleLayers = [bodyPart.innerLayer, bodyPart.outerLayer].filter(layer => layer.visible);
-      if (raycaster.intersectObjects(visibleLayers, true).length > 0) {
-        onSelectPart(label);
+      return [
+        { root: bodyPart.innerLayer, label },
+        { root: bodyPart.outerLayer, label },
+      ].filter(target => target.root.visible);
+    });
+    const hit = raycaster.intersectObjects(targets.map(target => target.root), true)[0];
+    if (!hit) return;
+    let current = hit.object;
+    while (current) {
+      const target = targets.find(item => item.root === current);
+      if (target) {
+        onSelectPart(target.label);
         return;
       }
+      current = current.parent;
     }
   };
 
