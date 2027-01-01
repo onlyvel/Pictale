@@ -147,11 +147,11 @@ export async function runOnnxSegmentation(
     if (!session.inputNames.includes(inputName)) throw new Error(`Model input "${inputName}" was not found. Available: ${session.inputNames.join(", ")}`);
     if (!session.outputNames.includes(outputName)) throw new Error(`Model output "${outputName}" was not found. Available: ${session.outputNames.join(", ")}`);
     const inputMetadata = session.inputMetadata.find(item => item.name === inputName);
-    const inputDims = inputMetadata && inputMetadata.isTensor ? inputMetadata.dimensions : undefined;
+    const inputDims = inputMetadata && inputMetadata.isTensor ? inputMetadata.shape : undefined;
     const expectedInput = manifest.input.layout === "NCHW"
       ? [1, 3, manifest.input.height, manifest.input.width]
       : [1, manifest.input.height, manifest.input.width, 3];
-    if (inputDims && inputDims.length === 4 && inputDims.some((dim, index) => typeof dim === "number" && dim > 0 && dim !== expectedInput[index])) {
+    if (inputDims && inputDims.length === 4 && inputDims.some((dim: number | string, index: number) => typeof dim === "number" && dim > 0 && dim !== expectedInput[index])) {
       throw new Error(`Manifest input shape does not match the ONNX model. Expected [${expectedInput.join(", ")}], model declares [${inputDims.join(", ")}].`);
     }
     const result = await session.run({ [inputName]: toInputTensor(image, manifest) });
