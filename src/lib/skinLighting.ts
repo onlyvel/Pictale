@@ -1,4 +1,4 @@
-export type LightingPreset = "Studio" | "Soft" | "Dramatic" | "Flat";
+export type LightingPreset = "Studio" | "Soft" | "Dramatic" | "Flat" | "Custom";
 export type LightingSettings = { ambient: number; key: number };
 
 export const LIGHTING_PRESETS: Record<LightingPreset, LightingSettings> = {
