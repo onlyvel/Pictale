@@ -38,6 +38,7 @@ export type ModelSegmentation = {
     meanConfidence: number | null;
     lowConfidenceFraction: number | null;
     classPixelCounts: Record<SemanticLabel, number>;
+    performance: { sessionCreationMs: number; preprocessingMs: number; inferenceMs: number; postprocessMs: number; totalMs: number; wasmThreads: number | null };
   };
 };
 
@@ -149,11 +150,17 @@ export async function runOnnxSegmentation(
   manifest: OnnxSegmentationManifest,
   provider: "wasm" | "webgpu" = "wasm",
 ): Promise<ModelSegmentation> {
+  const totalStarted = performance.now();
   validateManifest(manifest);
   if (modelFile.size === 0 || modelFile.size > 250 * 1024 * 1024) throw new Error("Model file must be between 1 byte and 250 MB.");
+  const hardwareThreads = typeof navigator !== "undefined" ? Math.max(1, navigator.hardwareConcurrency || 2) : 2;
+  const wasmThreads = provider === "wasm" ? (typeof crossOriginIsolated !== "undefined" && crossOriginIsolated ? Math.max(1, Math.min(4, Math.floor(hardwareThreads / 2))) : 1) : null;
+  if (wasmThreads !== null) ort.env.wasm.numThreads = wasmThreads;
+  const sessionStarted = performance.now();
   const session = await ort.InferenceSession.create(await modelFile.arrayBuffer(), {
     executionProviders: provider === "webgpu" ? ["webgpu", "wasm"] : ["wasm"],
   });
+  const sessionCreationMs = performance.now() - sessionStarted;
   try {
     const inputName = manifest.input.name ?? session.inputNames[0];
     const outputName = manifest.output.name ?? session.outputNames[0];
@@ -167,7 +174,13 @@ export async function runOnnxSegmentation(
     if (inputDims && inputDims.length === 4 && inputDims.some((dim: number | string, index: number) => typeof dim === "number" && dim > 0 && dim !== expectedInput[index])) {
       throw new Error(`Manifest input shape does not match the ONNX model. Expected [${expectedInput.join(", ")}], model declares [${inputDims.join(", ")}].`);
     }
-    const result = await session.run({ [inputName]: toInputTensor(image, manifest) });
+    const preprocessingStarted = performance.now();
+    const inputTensor = toInputTensor(image, manifest);
+    const preprocessingMs = performance.now() - preprocessingStarted;
+    const inferenceStarted = performance.now();
+    const result = await session.run({ [inputName]: inputTensor });
+    const inferenceMs = performance.now() - inferenceStarted;
+    const postprocessStarted = performance.now();
     const output = result[outputName];
     if (!output) throw new Error("The model did not return the configured output tensor.");
     if (manifest.output.kind === "logits") {
@@ -213,7 +226,7 @@ export async function runOnnxSegmentation(
     return {
       width: image.width, height: image.height, labels, confidence, foreground, hair, clothing, accessories,
       model: { id: manifest.id, version: manifest.version, inputName, outputName },
-      diagnostics: { confidenceKind, meanConfidence, lowConfidenceFraction, classPixelCounts },
+      diagnostics: { confidenceKind, meanConfidence, lowConfidenceFraction, classPixelCounts, performance: { sessionCreationMs, preprocessingMs, inferenceMs, postprocessMs: performance.now() - postprocessStarted, totalMs: performance.now() - totalStarted, wasmThreads } },
     };
   } finally {
     await session.release();
