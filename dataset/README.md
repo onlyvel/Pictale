@@ -15,12 +15,13 @@ This folder defines the data contract for future PICTALE training. It does not c
 
 1. Open PICTALE and choose **Dataset Lab** in the top bar.
 2. Load a permission-cleared character reference image.
-3. Paint the semantic classes (hair, clothing, accessory, skin, face) over the source. Use Background/Eraser to clear mistakes; Undo restores the previous stroke.
-4. Enter a unique sample ID and a stable `sourceGroupId`. Keep related images and skins in the same split.
-5. Choose the split and record the real permission source and attribution.
-6. Export the grayscale mask PNG and sample JSON. Copy the original reference image into `dataset/images/` and the mask into `dataset/masks/` using the filenames in the JSON.
-7. Add the paired 64×64 skin into `dataset/skins/`, then append the exported JSON object to `manifest.json`'s `samples` array. Update the `model` field if the sample is Slim.
-8. Have another person review the mask. Only then set `annotations.status` to `approved` and add a reviewer. Training ignores masks that are not approved.
+3. Upload the matching 64×64 Minecraft skin PNG and choose Classic or Slim.
+4. Paint the semantic classes (hair, clothing, accessory, skin, face) over the source. Use Background/Eraser to clear mistakes; Undo restores the previous stroke.
+5. Enter a unique sample ID and a stable `sourceGroupId`. Keep related images and skins in the same split.
+6. Choose the split and record the real permission source and attribution.
+7. Export the sample. The browser downloads four files: reference image, paired skin, grayscale mask, and sample JSON.
+8. Move the three image files into `dataset/images/`, `dataset/skins/`, and `dataset/masks/` using their downloaded filenames. Append the JSON object to `manifest.json`'s `samples` array.
+9. Have another person review the mask. Only then set `annotations.status` to `approved` and add a reviewer. Training ignores masks that are not approved.
 
 The annotator stores class IDs as grayscale pixel values: 0 background, 1 foreground, 2 hair, 3 clothing, 4 accessory, 5 skin, 6 face. Annotation happens locally in the browser; images and masks are not uploaded by the tool. The first version is a manual brush annotator, not automatic labeling.
 
