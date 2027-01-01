@@ -166,6 +166,7 @@ export default function App() {
         ctx.fillRect((index % SIZE) * cell, Math.floor(index / SIZE) * cell, cell, cell);
       }
     });
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = "rgba(50, 50, 60, .13)";
     ctx.lineWidth = 1;
     for (let i = 0; i <= SIZE; i++) {
