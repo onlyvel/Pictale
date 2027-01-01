@@ -48,6 +48,20 @@ function nearestColor(r: number, g: number, b: number, palette: string): string 
   return String(distance);
 }
 
+function sampleMask(mask:Uint8Array|undefined,source:ImageData,region:Region,u:number,v:number,face:SkinFace,bounds?:ImageToSkinOptions["sourceBounds"]):boolean {
+  if(!mask)return true;
+  let sx=u,sy=v;
+  if(face==="Back")sx=1-u;
+  if(face==="Left")sx=.12+u*.24;
+  if(face==="Right")sx=.76+u*.24;
+  if(face==="Top")sy=0;
+  if(face==="Bottom")sy=.88+v*.12;
+  const left=bounds?.left??0,top=bounds?.top??0,right=bounds?.right??1,bottom=bounds?.bottom??1;
+  const x=clamp(Math.floor((left+(region.x+sx*region.width)*(right-left))*source.width),0,source.width-1);
+  const y=clamp(Math.floor((top+(region.y+sy*region.height)*(bottom-top))*source.height),0,source.height-1);
+  return mask[y*source.width+x]===1;
+}
+
 function sampleRegion(source: ImageData, region: Region, u: number, v: number, face: SkinFace, bounds?: ImageToSkinOptions["sourceBounds"], foregroundMask?: Uint8Array): [number, number, number, number] {
   let sx = u, sy = v;
   if (face === "Back") sx = 1 - u;
