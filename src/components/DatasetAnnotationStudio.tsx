@@ -53,7 +53,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   const onPointerUp=()=>{drawingRef.current=false;changedRef.current=false;const mask=maskRef.current;if(mask?.length){let count=0;for(let i=0;i<mask.length;i++)if(mask[i]!==255)count++;setLabelCoverage(Math.round(count/mask.length*100));}};
   const undo=()=>{const previous=historyRef.current.pop();if(!previous)return;maskRef.current=previous;setUndoCount(historyRef.current.length);let count=0;for(let i=0;i<previous.length;i++)if(previous[i]!==255)count++;setLabelCoverage(Math.round(count/previous.length*100));redraw();};
   const loadSkin=(file?:File)=>{
-    if(!file||file.type!=="image/png"||file.size>2*1024*1024)return;
+    setSkinFile(null);if(!file||file.type!=="image/png"||file.size>2*1024*1024)return;
     const url=URL.createObjectURL(file),image=new Image();
     image.onload=()=>{const valid=image.naturalWidth===64&&image.naturalHeight===64;setSkinFile(valid?file:null);URL.revokeObjectURL(url);};
     image.onerror=()=>{setSkinFile(null);URL.revokeObjectURL(url);};image.src=url;
@@ -73,7 +73,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
       image:{path:"images/reference-"+sampleId+(sourceFile?.type==="image/webp"?".webp":sourceFile?.type==="image/jpeg"?".jpg":".png"),mimeType:sourceFile?.type??"image/png",width,height},
       skin:{path:"skins/skin-"+sampleId.trim()+".png",mimeType:"image/png",width:64,height:64},
       model,split,
-      license:{name:permission,source:source.trim()||"ADD_SOURCE_DETAILS",permission,attribution:attribution.trim()||"ADD_ATTRIBUTION_IF_REQUIRED"},
+      license:{name:permission,source:source.trim(),permission,...(attribution.trim()?{attribution:attribution.trim()}:{})},
       annotations:{status:"in_progress",segmentation:{path:"masks/mask-"+sampleId.trim()+".png",mimeType:"image/png",width,height},regions:[],notes:"Mask class IDs: 0 background, 1 foreground, 2 hair, 3 clothing, 4 accessory, 5 skin, 6 face, 255 unlabelled."}
     };
     const json=new Blob([JSON.stringify(record,null,2)],{type:"application/json"}),jsonUrl=URL.createObjectURL(json),jsonLink=document.createElement("a");
@@ -104,7 +104,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
             <label>Source / license<input value={source} onChange={event=>setSource(event.target.value)} placeholder="Where the asset came from"/></label>
             <label>Attribution<input value={attribution} onChange={event=>setAttribution(event.target.value)} placeholder="Creator or required credit"/></label>
           </div>
-          <button className="button primary full" disabled={!sourceName||!skinFile||labelCoverage===0||!sampleId.trim()||!sourceGroupId.trim()} onClick={exportMask}><Download size={15}/> Export mask + sample JSON</button>
+          <button className="button primary full" disabled={!sourceName||!skinFile||labelCoverage===0||!sampleId.trim()||!sourceGroupId.trim()||!source.trim()} onClick={exportMask}><Download size={15}/> Export complete sample · 4 files</button>
           <p className="dataset-annotation-note">Mask pixels store class IDs 0–6 as grayscale values. Upload a matching 64×64 skin PNG first. Export saves the reference image, skin, mask, and JSON separately. The sample starts as <b>in_progress</b>; it must be reviewed before training.</p>
         </aside>
       </div>
