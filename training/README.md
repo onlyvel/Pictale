@@ -71,3 +71,16 @@ python training/analyze_dataset_quality.py \
 ```
 
 The report summarizes approved segmentation samples by split, per-class pixel counts/fractions, missing classes, ignored-pixel ratios, and reference-versus-mask dimensions. It exits with a non-zero status for unreadable/invalid masks or masks with no labelled pixels. Warnings flag missing or rare classes. Review warnings manually: class imbalance can be legitimate, and pixel counts do not verify semantic annotation correctness. Use the exact class configuration paired with the dataset.
+
+
+## ONNX bundle validation (P3.9)
+
+After exporting the ONNX model and its matching runtime manifest, run a CPU smoke test before importing them into the browser editor:
+
+```bash
+python training/validate_model_bundle.py \
+  --model artifacts/pictale-segmentation.onnx \
+  --manifest artifacts/pictale-model-manifest.json
+```
+
+The validator checks class IDs, tensor names, manifest/model input dimensions, output layout and class count, then performs a zero-input inference and rejects non-finite output. This confirms structural compatibility and basic runtime execution; it does not measure segmentation accuracy or real-image quality.
