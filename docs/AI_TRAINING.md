@@ -90,7 +90,8 @@ PICTALE now includes a local browser annotator under **Dataset Lab** in the edit
 - Mark annotations `approved` only after human review.
 - Record a reviewer for approved annotations.
 - Store segmentation masks as image assets and record their MIME type and dimensions.
-- Keep ambiguous/occluded regions unannotated rather than guessing.
+- Keep ambiguous/occluded regions unannotated rather than guessing; the annotator exports these pixels as class ID `255`, which the training pipeline ignores.
+
 
 ### Validation
 
