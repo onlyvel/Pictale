@@ -134,7 +134,7 @@ Planned project organization for skins, references, palettes, and reusable creat
 
 ## Current implementation
 
-Pictale is in its foundation stage. The core editor, skin-aware layer controls, 3D interaction, lighting, palette tools, and starter presets are implemented; the AI generation workflow and project library remain roadmap items.
+Pictale is in its foundation stage. The core editor, skin-aware layer controls, 3D interaction, lighting, palette tools, starter presets, and a first procedural Image-to-Skin workflow are implemented. Semantic AI character understanding and the project library remain roadmap items.
 
 ### Working in the current foundation
 
@@ -151,7 +151,7 @@ Pictale is in its foundation stage. The core editor, skin-aware layer controls, 
 | Hex color input | Available | Direct color value entry and custom palette creation |
 | Hue-shift ramp | Available | Generates five coordinated colors; add to palette or replace the selected texture color with undo support |
 | Advanced palette mapping | Available | Editable five-role ramp; maps texture luminance to tonal roles while preserving transparency |
-| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing pixels and add preset colors to the palette |
+| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing pixels and add preset colors to the palette |\n| Image-to-Skin Studio | Available (procedural v1) | Local image upload, Classic/Slim selection, shading style, outer-layer toggle, detail level, generated 64 × 64 preview, and apply-to-editor; best suited to front-facing full-body references |
 | Undo / redo | Available | In-memory history, grouped by brush/eraser stroke |
 | PNG export | Available | Exports a 64 × 64 texture with transparency |
 | Texture import | Available | Accepts exact 64 × 64 modern skins and converts legacy 64 × 32 skins; unsupported dimensions are rejected instead of stretched |
@@ -192,7 +192,7 @@ Classic and Slim share atlas placement, but Slim arm top, bottom, front, and bac
 
 ## Image-to-Skin: technical direction
 
-The AI workflow is planned as a sequence of specialized stages. The goal is to create a texture that is both visually recognizable and structurally valid—not just shrink a reference image.
+The current procedural v1 is an initial baseline. The longer-term AI workflow is planned as a sequence of specialized stages. The goal is to create a texture that is both visually recognizable and structurally valid—not just shrink a reference image.
 
 ```mermaid
 flowchart TD
@@ -319,7 +319,7 @@ Pictale/
 │       └── ci.yml           # Continuous integration workflow
 ├── src/
 │   ├── components/
-│   │   └── SkinPreview.tsx  # Live 3D skin renderer
+│   │   ├── SkinPreview.tsx  # Live 3D skin renderer\n│   │   └── ImageToSkinStudio.tsx # Guided local image-to-skin workflow
 │   ├── lib/
 │   │   ├── skinUv.ts         # Face-level 64 × 64 UV definitions
 │   │   ├── skinValidation.ts # Model-aware texture validation
@@ -385,7 +385,7 @@ The roadmap is organized by dependencies: establish reliable skin data and editi
 | 05 | 3D Interaction + Lighting | Part picking, independent layer visibility, lighting profiles |
 | 06 | Color Studio | Advanced palettes, ramps, color operations |
 | 07 | Style Engine | Shading rules and style presets |
-| 08 | Image to Skin | Guided generation workflow |
+| 08 | Image to Skin | Procedural v1 shipped; improve semantic analysis and UV reconstruction |
 | 09 | AI Refinement | Mapping, cleanup, validation, iteration |
 | 10 | Library + QA | Project management, performance, accessibility |
 | 11 | Release | Deployment, documentation, public launch |
