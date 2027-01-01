@@ -158,3 +158,15 @@ The browser ONNX runtime now returns per-inference diagnostics alongside the seg
 - Explicitly reports confidence as unavailable for class-map outputs; it does not fabricate a confidence score.
 
 These values are review signals, not calibrated probabilities or proof of correctness. Softmax confidence can be overconfident, especially when the model is evaluated outside its training distribution. Always inspect the generated masks and use the held-out real-world benchmark gate before considering a model suitable for real inputs.
+
+
+## Production browser model integration (P3.16)
+
+The Image-to-Skin AI panel automatically checks for a same-origin model bundle at:
+
+- `public/models/pictale-segmentation.onnx`
+- `public/models/pictale-model-manifest.json`
+
+Vite serves these files at `/models/pictale-segmentation.onnx` and `/models/pictale-model-manifest.json`. Add only a reviewed, compatible release pair. The browser checks HTTP availability and the 250 MB model-size ceiling before enabling inference. If the files are absent, the existing manual ONNX + manifest picker remains available. The model is fetched from the deployed app's own origin; no third-party model URL is silently contacted. Model weights and reference images are not uploaded to a PICTALE backend.
+
+The current synthetic-only checkpoint is not automatically installed as a production default. Do not copy it into `public/models` and label it production-ready: real-world validation and licensing review remain outstanding. This integration provides the automatic loading path and safe manual fallback, not a claim that a vetted production checkpoint exists.
