@@ -147,3 +147,8 @@ The synthetic dataset quality report completed with 1,000 approved segmentation 
 ## P3.9 — ONNX bundle validation
 
 `training/validate_model_bundle.py` checks that an exported ONNX file and its runtime manifest agree on tensor names, input dimensions, class order, output layout, and channel count. It also performs a CPU smoke inference and rejects non-finite output. This is a structural/runtime check, not an accuracy benchmark. Run it against the files in the Colab training-artifacts directory before importing them into PICTALE.
+
+
+## P3.10 — Reproducible model packaging
+
+`training/package_model.py` creates a release ZIP with the ONNX file, matching runtime manifest, and a model card containing SHA-256 hashes, file sizes, model classes, intended use, and synthetic-data limitations. The optional dataset-quality report adds sample and split counts. Packaging is a transfer/integrity aid, not a model-quality certification.
