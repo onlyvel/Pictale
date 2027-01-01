@@ -539,7 +539,7 @@ export default function App() {
           <button className="button primary" onClick={exportPng}><Download size={16}/> Export PNG</button>
         </div>
       </header>
-      {showImageToSkin && <ImageToSkinStudio onClose={() => setShowImageToSkin(false)} onApply={(nextPixels, nextModel) => { commitPixels(nextPixels); setModel(nextModel); setValidation(null); setShowImageToSkin(false); setNotice("Image-to-Skin texture applied · " + nextModel); }} />}
+      {showImageToSkin && <ImageToSkinStudio onClose={() => setShowImageToSkin(false)} onApply={(nextPixels, nextModel, selectedParts) => { const selected = new Set(selectedParts); const merged = [...pixels]; for (const face of getSkinUvFaces(nextModel)) if (selected.has(face.part)) for (let y=face.y;y<face.y+face.height;y++) for (let x=face.x;x<face.x+face.width;x++) merged[y*64+x]=nextPixels[y*64+x]; commitPixels(merged); setModel(nextModel); setValidation(null); setShowImageToSkin(false); setNotice("Selected Image-to-Skin parts applied · " + nextModel); }} />}
       <section className="workspace">
         <aside className="tool-rail panel">
           <div className="rail-group">{tools.map(({ id, icon: Icon, label }) => <button key={id} className={tool === id ? "tool-button selected" : "tool-button"} title={label} aria-label={label} onClick={() => setTool(id)}><Icon size={19}/></button>)}</div>
