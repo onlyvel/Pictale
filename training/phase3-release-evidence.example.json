@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "evidence": {
+    "real_world_dataset_report": { "path": "real-world/dataset-quality.json", "sha256": "REPLACE_WITH_64_CHARACTER_SHA256" },
+    "real_world_training_report": { "path": "real-world/training-report.json", "sha256": "REPLACE_WITH_64_CHARACTER_SHA256" },
+    "real_world_test_benchmark": { "path": "real-world/test-benchmark.json", "sha256": "REPLACE_WITH_64_CHARACTER_SHA256" },
+    "browser_device_benchmark": { "path": "real-world/android-browser-benchmark.json", "sha256": "REPLACE_WITH_64_CHARACTER_SHA256" },
+    "model_card": { "path": "real-world/model-card.json", "sha256": "REPLACE_WITH_64_CHARACTER_SHA256" }
+  }
+}
