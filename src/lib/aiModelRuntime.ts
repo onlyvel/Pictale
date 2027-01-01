@@ -1,0 +1,175 @@
+import * as ort from "onnxruntime-web";
+
+export type SemanticLabel = "background" | "foreground" | "hair" | "clothing" | "accessory" | "skin" | "face" | "other";
+
+export type OnnxSegmentationManifest = {
+  id: string;
+  version: string;
+  input: {
+    name?: string;
+    width: number;
+    height: number;
+    layout: "NCHW" | "NHWC";
+    channelOrder: "RGB" | "BGR";
+    scale: number;
+    mean: [number, number, number];
+    std: [number, number, number];
+  };
+  output: {
+    name?: string;
+    layout: "NCHW" | "NHWC";
+    kind: "logits" | "class-map";
+  };
+  classes: Array<{ id: number; label: SemanticLabel }>;
+};
+
+export type ModelSegmentation = {
+  width: number;
+  height: number;
+  labels: Uint16Array;
+  confidence: Float32Array;
+  foreground: Uint8Array;
+  hair: Uint8Array;
+  clothing: Uint8Array;
+  accessories: Uint8Array;
+  model: { id: string; version: string; inputName: string; outputName: string };
+};
+
+const validateManifest = (manifest: OnnxSegmentationManifest) => {
+  if (!manifest.id.trim() || !manifest.version.trim()) throw new Error("Model manifest needs an id and version.");
+  if (!Number.isInteger(manifest.input.width) || !Number.isInteger(manifest.input.height) || manifest.input.width < 16 || manifest.input.height < 16) throw new Error("Model input dimensions must be integers of at least 16 pixels.");
+  if (!manifest.classes.length || !manifest.classes.some(item => item.label === "foreground")) throw new Error("Model manifest must define at least one foreground class.");
+  if (new Set(manifest.classes.map(item => item.id)).size !== manifest.classes.length) throw new Error("Model class IDs must be unique.");
+  if (manifest.classes.some(item => !Number.isInteger(item.id) || item.id < 0)) throw new Error("Model class IDs must be non-negative integers.");
+  if (manifest.input.std.some(value => value === 0)) throw new Error("Input standard deviations cannot be zero.");
+};
+
+const resizeImage = (image: ImageData, width: number, height: number) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Could not initialize model preprocessing canvas.");
+  const source = document.createElement("canvas");
+  source.width = image.width;
+  source.height = image.height;
+  const sourceContext = source.getContext("2d");
+  if (!sourceContext) throw new Error("Could not initialize source image canvas.");
+  sourceContext.putImageData(image, 0, 0);
+  context.drawImage(source, 0, 0, width, height);
+  return context.getImageData(0, 0, width, height);
+};
+
+const toInputTensor = (image: ImageData, manifest: OnnxSegmentationManifest) => {
+  const { width, height, layout, channelOrder, scale, mean, std } = manifest.input;
+  const resized = resizeImage(image, width, height).data;
+  const tensor = new Float32Array(width * height * 3);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const source = (y * width + x) * 4;
+    const values = [resized[source], resized[source + 1], resized[source + 2]];
+    if (channelOrder === "BGR") values.reverse();
+    for (let channel = 0; channel < 3; channel++) {
+      const value = (values[channel] * scale - mean[channel]) / std[channel];
+      const target = layout === "NCHW" ? channel * width * height + y * width + x : (y * width + x) * 3 + channel;
+      tensor[target] = value;
+    }
+  }
+  return new ort.Tensor("float32", tensor, layout === "NCHW" ? [1, 3, height, width] : [1, height, width, 3]);
+};
+
+const decodeOutput = (data: ArrayLike<number>, dims: readonly number[], manifest: OnnxSegmentationManifest) => {
+  const outputWidth = manifest.output.layout === "NCHW" ? dims[3] : dims[2];
+  const outputHeight = manifest.output.layout === "NCHW" ? dims[2] : dims[1];
+  const classCount = manifest.output.layout === "NCHW" ? dims[1] : dims[3];
+  if (dims.length !== 4 || dims[0] !== 1 || !outputWidth || !outputHeight || !classCount) {
+    throw new Error("Unsupported model output. Expected a batch-1 4D segmentation tensor.");
+  }
+  const labels = new Uint16Array(outputWidth * outputHeight);
+  const confidence = new Float32Array(outputWidth * outputHeight);
+  for (let pixel = 0; pixel < labels.length; pixel++) {
+    let bestClass = 0;
+    let bestValue = -Infinity;
+    let secondPassSum = 0;
+    for (let classId = 0; classId < classCount; classId++) {
+      const index = manifest.output.kind === "class-map"
+        ? pixel
+        : manifest.output.layout === "NCHW"
+          ? classId * labels.length + pixel
+          : pixel * classCount + classId;
+      const value = Number(data[index] ?? 0);
+      if (manifest.output.kind === "class-map") {
+        bestClass = Math.max(0, Math.round(value));
+        bestValue = 1;
+        break;
+      }
+      if (value > bestValue) { bestValue = value; bestClass = classId; }
+    }
+    if (manifest.output.kind === "logits") {
+      for (let classId = 0; classId < classCount; classId++) {
+        const index = manifest.output.layout === "NCHW" ? classId * labels.length + pixel : pixel * classCount + classId;
+        secondPassSum += Math.exp(Math.max(-30, Math.min(30, Number(data[index] ?? 0) - bestValue)));
+      }
+      confidence[pixel] = 1 / Math.max(1, secondPassSum);
+    } else confidence[pixel] = 1;
+    labels[pixel] = bestClass;
+  }
+  return { width: outputWidth, height: outputHeight, labels, confidence };
+};
+
+const resizeMask = (mask: Uint8Array, fromWidth: number, fromHeight: number, toWidth: number, toHeight: number) => {
+  const result = new Uint8Array(toWidth * toHeight);
+  for (let y = 0; y < toHeight; y++) for (let x = 0; x < toWidth; x++) {
+    const sx = Math.min(fromWidth - 1, Math.floor((x + .5) * fromWidth / toWidth));
+    const sy = Math.min(fromHeight - 1, Math.floor((y + .5) * fromHeight / toHeight));
+    result[y * toWidth + x] = mask[sy * fromWidth + sx];
+  }
+  return result;
+};
+
+/** Loads a user-supplied ONNX segmentation model. Model weights are never uploaded. */
+export async function runOnnxSegmentation(
+  modelFile: File,
+  image: ImageData,
+  manifest: OnnxSegmentationManifest,
+  provider: "wasm" | "webgpu" = "wasm",
+): Promise<ModelSegmentation> {
+  validateManifest(manifest);
+  if (!modelFile.name.toLowerCase().endsWith(".onnx")) throw new Error("Choose an ONNX .onnx model file.");
+  if (modelFile.size === 0 || modelFile.size > 250 * 1024 * 1024) throw new Error("Model file must be between 1 byte and 250 MB.");
+  const session = await ort.InferenceSession.create(await modelFile.arrayBuffer(), {
+    executionProviders: provider === "webgpu" ? ["webgpu", "wasm"] : ["wasm"],
+  });
+  try {
+    const inputName = manifest.input.name ?? session.inputNames[0];
+    const outputName = manifest.output.name ?? session.outputNames[0];
+    if (!session.inputNames.includes(inputName)) throw new Error(`Model input "${inputName}" was not found. Available: ${session.inputNames.join(", ")}`);
+    if (!session.outputNames.includes(outputName)) throw new Error(`Model output "${outputName}" was not found. Available: ${session.outputNames.join(", ")}`);
+    const result = await session.run({ [inputName]: toInputTensor(image, manifest) });
+    const output = result[outputName];
+    if (!output) throw new Error("The model did not return the configured output tensor.");
+    const decoded = decodeOutput(output.data as ArrayLike<number>, output.dims, manifest);
+    const classLabels = new Map(manifest.classes.map(item => [item.id, item.label]));
+    const makeMask = (accepted: SemanticLabel[]) => {
+      const raw = new Uint8Array(decoded.labels.length);
+      for (let i = 0; i < raw.length; i++) raw[i] = accepted.includes(classLabels.get(decoded.labels[i]) ?? "other") ? 1 : 0;
+      return resizeMask(raw, decoded.width, decoded.height, image.width, image.height);
+    };
+    const foreground = makeMask(["foreground", "hair", "clothing", "accessory", "skin", "face"]);
+    const hair = makeMask(["hair"]);
+    const clothing = makeMask(["clothing"]);
+    const accessories = makeMask(["accessory"]);
+    const labels = new Uint16Array(image.width * image.height);
+    const confidence = new Float32Array(image.width * image.height);
+    for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+      const sx = Math.min(decoded.width - 1, Math.floor((x + .5) * decoded.width / image.width));
+      const sy = Math.min(decoded.height - 1, Math.floor((y + .5) * decoded.height / image.height));
+      const sourceIndex = sy * decoded.width + sx;
+      const targetIndex = y * image.width + x;
+      labels[targetIndex] = decoded.labels[sourceIndex];
+      confidence[targetIndex] = decoded.confidence[sourceIndex];
+    }
+    return { width: image.width, height: image.height, labels, confidence, foreground, hair, clothing, accessories, model: { id: manifest.id, version: manifest.version, inputName, outputName } };
+  } finally {
+    await session.release();
+  }
+}
