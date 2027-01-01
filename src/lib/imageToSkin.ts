@@ -1,5 +1,6 @@
 import { getSkinUvFaces, type SkinFace, type SkinPart } from "./skinUv";
 import { applyShadingStyle, type ShadingStyle } from "./shadingEngine";
+import { adjustColor, extractAdaptivePalette, refineBinaryMask, type MaskRefinement } from "./imageToSkinPipeline";
 
 export type ImageToSkinOptions = {
   model: "Classic" | "Slim";
@@ -11,6 +12,10 @@ export type ImageToSkinOptions = {
   hairMask?: Uint8Array;
   clothingMask?: Uint8Array;
   accessoryMask?: Uint8Array;
+  paletteSize?: number;
+  contrast?: number;
+  saturation?: number;
+  maskRefinement?: MaskRefinement;
 };
 
 type Region = { x: number; y: number; width: number; height: number };
@@ -25,19 +30,6 @@ const REGIONS: Record<SkinPart, Region> = {
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const toHex = (r: number, g: number, b: number) => "#" + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
 
-function extractPalette(data: ImageData, limit: number): string[] {
-  const bins = new Map<string, { count: number; r: number; g: number; b: number }>();
-  for (let i = 0; i < data.data.length; i += 16) {
-    if (data.data[i + 3] < 96) continue;
-    const r = data.data[i] >> 3, g = data.data[i + 1] >> 3, b = data.data[i + 2] >> 3;
-    const key = [r, g, b].join(",");
-    const current = bins.get(key) ?? { count: 0, r: 0, g: 0, b: 0 };
-    current.count++; current.r += data.data[i]; current.g += data.data[i + 1]; current.b += data.data[i + 2];
-    bins.set(key, current);
-  }
-  return [...bins.values()].sort((a, b) => b.count - a.count).slice(0, limit)
-    .map(item => toHex(item.r / item.count, item.g / item.count, item.b / item.count));
-}
 function colorDistance(r: number, g: number, b: number, hex: string): number {
   const pr = parseInt(hex.slice(1, 3), 16), pg = parseInt(hex.slice(3, 5), 16), pb = parseInt(hex.slice(5, 7), 16);
   return (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
@@ -83,7 +75,11 @@ export function correctUvSeams(pixels: string[], model: "Classic" | "Slim"): str
 /** Converts a front-facing character reference into a procedural 64×64 Minecraft UV texture. */
 export function generateSkinFromImage(source: ImageData, options: ImageToSkinOptions): string[] {
   if (!source.width || !source.height || source.data.length !== source.width * source.height * 4) throw new Error("Invalid source image data");
-  const palette = extractPalette(source, options.detail === "Low" ? 8 : options.detail === "Medium" ? 16 : 32);
+  const palette = extractAdaptivePalette(source, options.paletteSize ?? (options.detail === "Low" ? 8 : options.detail === "Medium" ? 16 : 32));
+  const foregroundMask=options.foregroundMask&&options.maskRefinement?refineBinaryMask(options.foregroundMask,source.width,source.height,options.maskRefinement):options.foregroundMask;
+  const hairMask=options.hairMask&&options.maskRefinement?refineBinaryMask(options.hairMask,source.width,source.height,options.maskRefinement):options.hairMask;
+  const clothingMask=options.clothingMask&&options.maskRefinement?refineBinaryMask(options.clothingMask,source.width,source.height,options.maskRefinement):options.clothingMask;
+  const accessoryMask=options.accessoryMask&&options.maskRefinement?refineBinaryMask(options.accessoryMask,source.width,source.height,options.maskRefinement):options.accessoryMask;
   if (!palette.length) throw new Error("The image does not contain usable visible pixels");
   if (options.foregroundMask && options.foregroundMask.length !== source.width * source.height) throw new Error("Invalid foreground segmentation mask");
   const pixels = Array.from({ length: 4096 }, () => "transparent");
@@ -94,8 +90,8 @@ export function generateSkinFromImage(source: ImageData, options: ImageToSkinOpt
       const u = (px + 0.5) / face.width, v = (py + 0.5) / face.height;
       const point = samplePoint(source, region, u, v, face.face, options.sourceBounds);
       const { x, y, index } = point;
-      if (source.data[index + 3] < 48 || !sampleMask(options.foregroundMask, point, source.width)) continue;
-      const r = source.data[index], g = source.data[index + 1], b = source.data[index + 2];
+      if (source.data[index + 3] < 48 || !sampleMask(foregroundMask, point, source.width)) continue;
+      const [r,g,b] = adjustColor(source.data[index],source.data[index+1],source.data[index+2],options.contrast??100,options.saturation??100);
       let chosen = palette[0], best = Number.POSITIVE_INFINITY;
       for (const candidate of palette) {
         const score = colorDistance(r, g, b, candidate);
