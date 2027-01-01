@@ -63,6 +63,7 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
       setSourceUrl(current => { if (current) URL.revokeObjectURL(current); return url; });
       setFileName(file.name);
       setGenerated(null);
+      setReport(null);
       setError("");
     };
     image.onerror = () => { setError("The selected image could not be decoded."); URL.revokeObjectURL(url); };
@@ -138,7 +139,7 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
             <label className="eyebrow">03 · GENERATED TEXTURE</label>
             <div className="image-skin-preview"><canvas ref={previewRef} width={64} height={64}/>{!generated&&<span>Texture preview appears here</span>}</div>
             {generated ? <>
-              <div className="image-skin-result-meta"><span><Check size={14}/> 64 × 64 texture ready</span><button className="text-action" onClick={()=>setGenerated(null);setReport(null)}><RotateCcw size={13}/> Reset</button></div>
+              <div className="image-skin-result-meta"><span><Check size={14}/> 64 × 64 texture ready</span><button className="text-action" onClick={()=>{setGenerated(null);setReport(null);}}><RotateCcw size={13}/> Reset</button></div>
               {report&&<div className="image-skin-generation-report"><strong>Generation diagnostics</strong><span>{report.occupiedPixels} visible pixels · {report.paletteColors} colors</span><span>{report.mappedPixels} mapped UV pixels</span>{report.partCoverage.map(item=><div key={item.part}><span>{item.part}</span><b>{Math.round(item.coverage*100)}%</b></div>)}{report.warnings.map((warning,index)=><small key={index}>{warning}</small>)}</div>}
               <div className="image-skin-part-editor"><strong>Reconstruction parts</strong><p className="helper-copy">Toggle parts before applying. Disabled parts become transparent. Regenerate uses the current configuration and replaces the selected parts only.</p>{SKIN_PARTS.map(part=><label key={part}><input type="checkbox" checked={enabledParts.includes(part)} onChange={event=>setEnabledParts(current=>event.target.checked?[...current,part]:current.filter(value=>value!==part))}/>{part}<small>{Math.round((analysis?.parts.find(item=>item.part===part)?.confidence ?? 0)*100)}% map confidence</small></label>)}</div>
             </> : <p className="helper-copy">Generate to inspect the UV texture before applying it to the editor.</p>}
