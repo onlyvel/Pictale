@@ -134,7 +134,7 @@ Planned project organization for skins, references, palettes, and reusable creat
 
 ## Current implementation
 
-Pictale is in its foundation stage. The interface already contains the initial editor workspace, but several visible controls are still scaffolding for future systems.
+Pictale is in its foundation stage. The core editor, skin-aware layer controls, 3D interaction, lighting, palette tools, and starter presets are implemented; the AI generation workflow and project library remain roadmap items.
 
 ### Working in the current foundation
 
@@ -149,14 +149,19 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Eyedropper | Available | Sample a non-transparent pixel |
 | Color palette | Available | Built-in swatches plus up to 48 locally persisted custom colors |
 | Hex color input | Available | Direct color value entry and custom palette creation |
-| Hue-shift ramp | Available | Generates five coordinated colors; add to palette or replace the selected texture color with undo support |\n| Advanced palette mapping | Available | Editable five-role ramp; maps texture luminance to tonal roles while preserving transparency |\n| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing pixels and add preset colors to the palette |\n| Advanced palette mapping | Available | Maps existing pixel luminance to five tonal roles while preserving transparency; undoable |\n| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing texture pixels and add colors to the custom palette |
+| Hue-shift ramp | Available | Generates five coordinated colors; add to palette or replace the selected texture color with undo support |
+| Advanced palette mapping | Available | Editable five-role ramp; maps texture luminance to tonal roles while preserving transparency |
+| Skin color presets | Available | Forest, Ocean, Sunset, Royal, and Monochrome presets recolor existing pixels and add preset colors to the palette |
 | Undo / redo | Available | In-memory history, grouped by brush/eraser stroke |
 | PNG export | Available | Exports a 64 × 64 texture with transparency |
 | Texture import | Available | Accepts exact 64 × 64 modern skins and converts legacy 64 × 32 skins; unsupported dimensions are rejected instead of stretched |
 | Classic / Slim selector | Available | Switches the actual preview arm geometry |
 | Skin UV atlas definitions | Available | Face-level UV rectangles for six faces across six body parts and two texture layers |
 | UV Guide overlay | Available | Per-face outlines and labels, with selected part/face highlighting |
-| Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |\n| Per-part layer visibility | Available | Independently toggles Base and Outer for each body part in the canvas and 3D preview |\n| 3D body-part picking | Available | Raycasting selects the nearest visible character part and synchronizes the UV editor filter |\n| Lighting engine | Available | Real ambient and camera-light controls with four profiles and manual adjustment |\n| Per-part layer visibility | Available | Independently toggles Base and Outer geometry for all six body parts in the 2D canvas and 3D preview |\n| 3D body-part picking | Available | Three.js raycasting selects a character part and synchronizes the 2D UV filter |\n| Lighting engine | Available | Real skinview3d ambient and camera-light controls with four lighting profiles and manual adjustment |
+| Base / Outer paint modes | Available | Restricts canvas tools to mapped faces for the selected texture layer |
+| Per-part layer visibility | Available | Independently toggles Base and Outer for each body part in the canvas and 3D preview |
+| 3D body-part picking | Available | Raycasting selects the nearest visible character part and synchronizes the UV editor filter |
+| Lighting engine | Available | Real ambient and camera-light controls with four profiles and manual adjustment |
 | Outer layer visibility and opacity | Available | Non-destructive canvas and 3D preview controls; exported texture pixels are preserved |
 | Face-by-face selection | Available | Filter by body part and face; painting and fill stay inside the selected UV faces |
 | Rectangle selection | Available | Drag to select a rectangular texture region; drag inside an existing selection to move its pixels |
@@ -166,7 +171,8 @@ Pictale is in its foundation stage. The interface already contains the initial e
 | Line / rectangle / ellipse | Available | Drag-to-draw pixel-rasterized geometry with live preview; rectangle and ellipse support outline or filled mode |
 | Skin validation | Available | Checks empty textures, base-layer transparency, and visible pixels outside the active model UV map; reports warnings without blocking export |
 | Import integrity | Available | Accepts 64 × 64 and legacy 64 × 32 textures; mirrors legacy limb faces into the modern left-limb UVs and rejects unsupported dimensions |
-| Shading style selector | Available | Overshading, Hive-inspired, Hue Shifting, Pillow Shading, and Light Source presets |\n| Procedural shading engine | Available | Applies style-specific pixel color transforms with adjustable strength; respects UV part/face/layer filters and is undoable |
+| Shading style selector | Available | Overshading, Hive-inspired, Hue Shifting, Pillow Shading, and Light Source presets |
+| Procedural shading engine | Available | Applies style-specific pixel color transforms with adjustable strength; respects UV part/face/layer filters and is undoable |
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
 
@@ -374,7 +380,9 @@ The roadmap is organized by dependencies: establish reliable skin data and editi
 | 01 | Foundation | App shell, tooling, initial canvas |
 | 02 | Core Editor | Reliable pixel operations, import, history, export |
 | 03 | Skin Core + 3D | Face-level UV atlas, selection, and initial texture validation; per-face 3D picking and lighting controls |
-| 04 | Advanced Editing | Layers, selection transforms, symmetry painting, editing quality |\n| 05 | 3D Interaction + Lighting | Part picking, independent layer visibility, lighting profiles |\n| 05 | 3D Interaction + Lighting | Part picking, independent layer visibility, lighting profiles |
+| 04 | Advanced Editing | Layers, selection transforms, symmetry painting, editing quality |
+| 05 | 3D Interaction + Lighting | Part picking, independent layer visibility, lighting profiles |
+| 05 | 3D Interaction + Lighting | Part picking, independent layer visibility, lighting profiles |
 | 06 | Color Studio | Advanced palettes, ramps, color operations |
 | 07 | Style Engine | Shading rules and style presets |
 | 08 | Image to Skin | Guided generation workflow |
