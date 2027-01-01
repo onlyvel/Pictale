@@ -1,0 +1,28 @@
+{
+  "id": "pictale-human-parsing-example",
+  "version": "1.0.0",
+  "input": {
+    "name": "input",
+    "width": 512,
+    "height": 512,
+    "layout": "NCHW",
+    "channelOrder": "RGB",
+    "scale": 0.00392156862745098,
+    "mean": [0, 0, 0],
+    "std": [1, 1, 1]
+  },
+  "output": {
+    "name": "output",
+    "layout": "NCHW",
+    "kind": "logits"
+  },
+  "classes": [
+    { "id": 0, "label": "background" },
+    { "id": 1, "label": "foreground" },
+    { "id": 2, "label": "hair" },
+    { "id": 3, "label": "clothing" },
+    { "id": 4, "label": "accessory" },
+    { "id": 5, "label": "skin" },
+    { "id": 6, "label": "face" }
+  ]
+}
