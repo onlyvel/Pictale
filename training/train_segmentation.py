@@ -49,8 +49,6 @@ class PairedMaskDataset(Dataset):
         mask_array=np.asarray(mask,dtype=np.int64)
         if self.augment and random.random()<0.5:
             image_array=np.ascontiguousarray(image_array[:,::-1]); mask_array=np.ascontiguousarray(mask_array[:,::-1])
-        if self.augment and random.random()<0.25:
-            image_array=np.ascontiguousarray(image_array[::-1]); mask_array=np.ascontiguousarray(mask_array[::-1])
         return torch.from_numpy(image_array.transpose(2,0,1).copy()),torch.from_numpy(mask_array.copy())
 
 class ConvBlock(nn.Module):
