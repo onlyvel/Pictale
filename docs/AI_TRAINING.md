@@ -109,7 +109,7 @@ The example manifest intentionally references placeholder files. Copy it to `dat
 
 A PyTorch U-Net segmentation training starter is available in `training/`. It reads only samples with `annotations.status: approved` and a segmentation mask, supports grayscale class-ID masks or an explicit RGB palette, trains with a validation split, reports foreground macro IoU/Dice and per-class IoU, evaluates the held-out test split when supplied, saves the best checkpoint, and exports ONNX plus a matching browser runtime manifest.
 
-Open `training/PICTALE_Colab_Training.ipynb` in Google Colab, mount Google Drive, and configure the dataset ZIP path. Store output artifacts on Drive so checkpoints and metrics survive Colab session resets. The default notebook settings are starting points, not guaranteed optimal settings; reduce batch size if GPU memory is limited.
+Open `training/PICTALE_Colab_Training.ipynb` in Google Colab and run the cells in order. It generates the default 1,000-sample synthetic dataset, validates it, stores a ZIP archive on Drive, and trains the segmentation starter model. Store output artifacts on Drive so checkpoints and metrics survive Colab session resets. The default notebook settings are starting points, not guaranteed optimal settings; reduce batch size if GPU memory is limited.
 
 The pipeline currently trains semantic segmentation only. It does not yet train the image-to-64×64-skin transformation. No actual training has been run because the repository has no approved dataset or masks. See `training/README.md` for the data contract and run instructions.
 
@@ -125,7 +125,7 @@ The pipeline currently trains semantic segmentation only. It does not yet train 
 | Dataset validation script | Implemented |
 | Local browser mask annotator and sample export | Implemented; manual annotations still required |
 | PyTorch/Colab segmentation training pipeline | Implemented; not executed |
-| Actual curated dataset | Not populated |
+| Procedural synthetic paired dataset generator | Implemented; generated on demand (1,000 default) |\n| Actual curated contributor dataset | Not populated |
 | Human-reviewed annotations | Not populated |
 
 P3.3 training must wait until a legally usable model/checkpoint strategy and a sufficiently curated dataset are selected. The next practical user action is to collect permission-cleared samples and create reviewed masks in Dataset Lab.
