@@ -113,3 +113,6 @@ python training/validate_real_world_readiness.py \
 ```
 
 The gate checks provenance fields, recognized permission categories, approved masks, reviewer records, source-group split isolation, and minimum real-sample counts. It returns a non-zero exit code when the dataset is not ready. The defaults are minimum workflow thresholds, not statistically sufficient sample sizes. A passing report does not validate the actual consent documents, interpret licenses, or prove mask correctness; independent human review and a separately held-out real-world test remain necessary.
+
+
+See [Real-World Dataset Collection Protocol](../docs/REAL_WORLD_DATA_COLLECTION.md) for contributor data intake, permission handling, annotation review, and split-isolation requirements. A checklist template is available at dataset/annotation-review.example.json.
