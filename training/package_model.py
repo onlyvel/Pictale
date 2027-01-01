@@ -35,14 +35,20 @@ def main() -> None:
     if args.dataset_summary:
         summary = json.loads(args.dataset_summary.read_text(encoding="utf-8"))
 
-    split_counts = summary.get("split_counts") or {\n        name: details.get("approved_samples", 0)\n        for name, details in summary.get("splits", {}).items()\n    }\n\n    model_card = {
+    split_counts = summary.get("split_counts") or {
+        name: details.get("approved_samples", 0)
+        for name, details in summary.get("splits", {}).items()
+    }
+
+    model_card = {
         "name": "PICTALE Semantic Segmentation",
         "model_id": manifest.get("id"),
         "version": manifest.get("version"),
         "task": "semantic segmentation",
         "format": "ONNX",
         "classes": manifest.get("classes", []),
-        "training_data": {\n            "profile": args.data_profile,
+        "training_data": {
+            "profile": args.data_profile,
             "type": ("permission-cleared real-world dataset (manifest-gated; rights still require human verification)" if args.data_profile == "real-world" else "procedurally generated synthetic dataset"),
             "samples": summary.get("approved_segmentation_samples"),
             "split_counts": split_counts,
