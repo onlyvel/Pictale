@@ -1,12 +1,15 @@
 import { useEffect, useRef } from "react";
 import { SkinViewer } from "skinview3d";
+import { getSkinUvFaceAt } from "../lib/skinUv";
 
 type SkinPreviewProps = {
   pixels: string[];
   model: "Classic" | "Slim";
+  outerLayerVisible: boolean;
+  outerLayerOpacity: number;
 };
 
-function makeSkinDataUrl(pixels: string[]) {
+function makeSkinDataUrl(pixels: string[], model: "Classic" | "Slim", outerLayerVisible: boolean, outerLayerOpacity: number) {
   const texture = document.createElement("canvas");
   texture.width = 64;
   texture.height = 64;
@@ -14,13 +17,16 @@ function makeSkinDataUrl(pixels: string[]) {
   if (!context) return "";
   pixels.forEach((pixel, index) => {
     if (pixel === "transparent") return;
+    const face = getSkinUvFaceAt(index % 64, Math.floor(index / 64), model);
+    if (face?.layer === "outer" && !outerLayerVisible) return;
+    context.globalAlpha = face?.layer === "outer" ? outerLayerOpacity / 100 : 1;
     context.fillStyle = pixel;
     context.fillRect(index % 64, Math.floor(index / 64), 1, 1);
   });
   return texture.toDataURL("image/png");
 }
 
-export default function SkinPreview({ pixels, model }: SkinPreviewProps) {
+export default function SkinPreview({ pixels, model, outerLayerVisible, outerLayerOpacity }: SkinPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useRef<SkinViewer | null>(null);
 
@@ -61,13 +67,13 @@ export default function SkinPreview({ pixels, model }: SkinPreviewProps) {
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer) return;
-    const skin = makeSkinDataUrl(pixels);
+    const skin = makeSkinDataUrl(pixels, model, outerLayerVisible, outerLayerOpacity);
     if (!skin) return;
     viewer.loadSkin(skin, { model: model === "Slim" ? "slim" : "default" })
       .catch(() => {
         // Keep the last successfully rendered texture if an update cannot be loaded.
       });
-  }, [pixels, model]);
+  }, [pixels, model, outerLayerVisible, outerLayerOpacity]);
 
   return (
     <div className="skin-preview-host">
