@@ -38,8 +38,9 @@ class PairedMaskDataset(Dataset):
             for color,class_id in self.palette.items():
                 mask[np.all(rgb==np.asarray(color,dtype=np.uint8),axis=2)]=class_id
         else: mask=np.asarray(image.convert("L"),dtype=np.uint8)
-        known=np.isin(mask,np.arange(self.class_count))
+        known=np.isin(mask,np.arange(self.class_count)) | (mask==255)
         if not known.all(): raise ValueError(f"Mask {path} has unknown class IDs/colors: {np.unique(mask[~known])[:12].tolist()}")
+        if not np.any(mask!=255): raise ValueError(f"Mask {path} contains no annotated pixels.")
         return mask
     def __getitem__(self,index):
         sample=self.samples[index]
@@ -76,9 +77,9 @@ class PictaleUNet(nn.Module):
 def evaluate(model,loader,device,class_count):
     model.eval(); inter=torch.zeros(class_count,dtype=torch.float64,device=device); union=torch.zeros_like(inter); loss_sum=0; batches=0
     for images,masks in loader:
-        images,masks=images.to(device),masks.to(device); logits=model(images); loss_sum+=F.cross_entropy(logits,masks).item(); pred=logits.argmax(1)
+        images,masks=images.to(device),masks.to(device); logits=model(images); loss_sum+=F.cross_entropy(logits,masks,ignore_index=255).item(); pred=logits.argmax(1); valid=masks!=255
         for cid in range(class_count):
-            p=pred==cid; t=masks==cid; inter[cid]+=(p&t).sum(); union[cid]+=(p|t).sum()
+            p=(pred==cid)&valid; t=(masks==cid)&valid; inter[cid]+=(p&t).sum(); union[cid]+=(p|t).sum()
         batches+=1
     iou=inter/union.clamp_min(1); dice=2*inter/(2*inter+(union-inter)).clamp_min(1)
     return {"loss":loss_sum/max(1,batches),"mean_iou":iou[1:].mean().item(),"mean_dice":dice[1:].mean().item(),"per_class_iou":{str(i):iou[i].item() for i in range(1,class_count)}}
