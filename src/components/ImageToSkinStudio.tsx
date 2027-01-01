@@ -31,6 +31,7 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
   const [cropPadding,setCropPadding]=useState(4);
   const [maskRefinement,setMaskRefinement]=useState<MaskRefinement>("Balanced");
   const [useSegmentation,setUseSegmentation]=useState(true);
+  const [edgeAwareSampling,setEdgeAwareSampling]=useState(true);
   const [report,setReport]=useState<GeneratedTextureReport|null>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
 
@@ -84,7 +85,7 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
       hairMask:useSegmentation?analysis?.masks.hair:undefined,
       clothingMask:useSegmentation?analysis?.masks.clothing:undefined,
       accessoryMask:useSegmentation?analysis?.masks.accessories:undefined,
-      paletteSize,contrast,saturation,maskRefinement};
+      paletteSize,contrast,saturation,maskRefinement,edgeAwareSampling};
   };
   const paintPreview = (pixels:string[]) => {
     requestAnimationFrame(()=>{const canvas=previewRef.current,context=canvas?.getContext("2d");if(!canvas||!context)return;context.clearRect(0,0,64,64);pixels.forEach((value,index)=>{if(value==="transparent")return;context.fillStyle=value;context.fillRect(index%64,Math.floor(index/64),1,1);});});
@@ -128,6 +129,7 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
             <div className="image-skin-field"><span>Outer layer</span><button className={outerLayer?"uv-toggle active":"uv-toggle"} onClick={()=>setOuterLayer(value=>!value)}>{outerLayer?"Enabled":"Disabled"}</button></div>
             <div className="image-skin-field"><span>Detail level</span><div className="segmented">{(["Low","Medium","High"] as const).map(value=><button key={value} className={detail===value?"chosen":""} onClick={()=>setDetail(value)}>{value}</button>)}</div></div>
             <div className="image-skin-field"><span>Segmentation assistance</span><button className={useSegmentation?"uv-toggle active":"uv-toggle"} onClick={()=>setUseSegmentation(value=>!value)}>{useSegmentation?"Enabled":"Disabled"}</button></div>
+            <div className="image-skin-field"><span>Edge-aware sampling</span><button className={edgeAwareSampling?"uv-toggle active":"uv-toggle"} onClick={()=>setEdgeAwareSampling(value=>!value)}>{edgeAwareSampling?"Enabled":"Disabled"}</button></div>
             <div className="image-skin-field"><span>Mask refinement</span><select value={maskRefinement} onChange={event=>setMaskRefinement(event.target.value as MaskRefinement)}><option>Balanced</option><option>Keep details</option><option>Clean silhouette</option></select></div>
             <div className="image-skin-field"><span>Crop padding · {cropPadding}%</span><input type="range" min="0" max="20" value={cropPadding} onChange={event=>setCropPadding(Number(event.target.value))}/></div>
             <div className="image-skin-field"><span>Palette colors · {paletteSize}</span><input type="range" min="4" max="48" step="4" value={paletteSize} onChange={event=>setPaletteSize(Number(event.target.value))}/></div>
