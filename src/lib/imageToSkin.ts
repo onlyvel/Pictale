@@ -1,6 +1,6 @@
 import { getSkinUvFaces, type SkinFace, type SkinPart } from "./skinUv";
 import { applyShadingStyle, type ShadingStyle } from "./shadingEngine";
-import { adjustColor, extractAdaptivePalette, refineBinaryMask, type MaskRefinement } from "./imageToSkinPipeline";
+import { adjustColor, extractAdaptivePalette, refineBinaryMask, sampleEdgeAwareColor, type MaskRefinement } from "./imageToSkinPipeline";
 
 export type ImageToSkinOptions = {
   model: "Classic" | "Slim";
@@ -16,6 +16,7 @@ export type ImageToSkinOptions = {
   contrast?: number;
   saturation?: number;
   maskRefinement?: MaskRefinement;
+  edgeAwareSampling?: boolean;
 };
 
 type Region = { x: number; y: number; width: number; height: number };
@@ -91,7 +92,7 @@ export function generateSkinFromImage(source: ImageData, options: ImageToSkinOpt
       const point = samplePoint(source, region, u, v, face.face, options.sourceBounds);
       const { x, y, index } = point;
       if (source.data[index + 3] < 48 || !sampleMask(foregroundMask, point, source.width)) continue;
-      const [r,g,b] = adjustColor(source.data[index],source.data[index+1],source.data[index+2],options.contrast??100,options.saturation??100);
+      const [sampleR,sampleG,sampleB]=sampleEdgeAwareColor(source,x,y,options.edgeAwareSampling!==false);\n      const [r,g,b] = adjustColor(sampleR,sampleG,sampleB,options.contrast??100,options.saturation??100);
       let chosen = palette[0], best = Number.POSITIVE_INFINITY;
       for (const candidate of palette) {
         const score = colorDistance(r, g, b, candidate);
