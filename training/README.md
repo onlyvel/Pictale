@@ -132,3 +132,17 @@ python training/benchmark_models.py \
 ```
 
 Repeat `--model ONNX_PATH MANIFEST_PATH` to compare additional models. The report contains dataset origin counts, confusion matrices, per-class IoU/Dice, lowest-scoring sample IDs, and a CSV summary. Use `--real-world-only --require-real-world` for a real-only acceptance run. Acceptance checks sample count, foreground macro IoU, and every foreground class IoU; thresholds are configurable with `--min-samples`, `--min-mean-iou`, and `--min-class-iou`. Exit code 2 means one or more model acceptance gates failed. Do not treat synthetic-only scores as evidence of real-world generalization. Keep the test split locked until model selection is complete.
+
+
+## Dataset intelligence audit (P3.14)
+
+Run the deeper annotation and split audit after the manifest validator and dataset-quality report:
+
+```bash
+python training/analyze_dataset_intelligence.py \
+  --manifest dataset/manifest.json \
+  --classes training/classes.example.json \
+  --output artifacts/dataset-intelligence.json
+```
+
+The report checks source-group and exact-asset split leakage, per-split Classic/Slim counts, class coverage, ignored-pixel ratios, connected foreground components, tiny components, and mask boundary density. It emits per-sample review signals and a dataset acceptance status. Use `--fail-on-warnings` to make warnings block acceptance, or tune `--min-approved`, `--max-ignored-fraction`, and `--tiny-component-pixels` for a documented project policy. Boundary density and tiny components are diagnostics only; they do not prove an annotation is wrong. Human review remains mandatory. The script does not claim to calculate annotator confidence from pixel statistics.
