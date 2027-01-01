@@ -23,6 +23,12 @@ try {
 }
 
 const assetHashes = new Map();
+const matchesMime = (bytes, mime) => {
+  if (mime === "image/png") return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/webp") return bytes.length >= 12 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+  return false;
+};
 const validateAsset = async (asset, label, split) => {
   if (!asset || typeof asset !== "object") { errors.push(`${label} must be an asset object`); return; }
   required(asset.path, `${label}.path`);
@@ -40,6 +46,7 @@ const validateAsset = async (asset, label, split) => {
       return;
     }
     const bytes = await readFile(resolved);
+    if (!matchesMime(bytes, asset.mimeType)) errors.push(`${label} file signature does not match ${asset.mimeType}`);
     const digest = createHash("sha256").update(bytes).digest("hex");
     if (asset.sha256 && !/^[a-f0-9]{64}$/.test(asset.sha256)) {
       errors.push(`${label}.sha256 must be a lowercase SHA-256 digest`);
