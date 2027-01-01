@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { Raycaster, Vector2 } from "three";
 import { SkinViewer } from "skinview3d";
 import { getSkinUvFaceAt, type SkinPart } from "../lib/skinUv";
@@ -83,11 +83,21 @@ export default function SkinPreview({ pixels, model, outerLayerVisible, outerLay
     if (!viewer) return;
     const skin = makeSkinDataUrl(pixels, model, outerLayerVisible, outerLayerOpacity);
     if (!skin) return;
+    let active = true;
     viewer.loadSkin(skin, { model: model === "Slim" ? "slim" : "default" })
+      .then(() => {
+        if (!active) return;
+        PARTS.forEach(({ key, label }) => {
+          const bodyPart = viewer.playerObject.skin[key];
+          bodyPart.innerLayer.visible = layerVisibility[label].base;
+          bodyPart.outerLayer.visible = layerVisibility[label].outer && outerLayerVisible;
+        });
+      })
       .catch(() => {
         // Keep the last successfully rendered texture if an update cannot be loaded.
       });
-  }, [pixels, model, outerLayerVisible, outerLayerOpacity]);
+    return () => { active = false; };
+  }, [pixels, model, outerLayerVisible, outerLayerOpacity, layerVisibility]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -107,11 +117,11 @@ export default function SkinPreview({ pixels, model, outerLayerVisible, outerLay
     viewer.render();
   }, [lighting]);
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+  const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     pointerStart.current = { x: event.clientX, y: event.clientY };
   };
 
-  const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
+  const handlePointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const start = pointerStart.current;
     pointerStart.current = null;
     if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return;
