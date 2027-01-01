@@ -169,10 +169,10 @@ def main() -> int:
                       if label != "background" and metric["iou"] is not None]
         mean_iou = result["mean_foreground_iou"]
         failed_classes = [label for label, metric in result["class_metrics"].items()
-                          if label != "background" and metric["iou"] is not None and metric["iou"] < args.min_class_iou]
+                          if label != "background" and (metric["iou"] is None or metric["iou"] < args.min_class_iou)]
         passed = (len(candidates) >= args.min_samples and mean_iou is not None
                   and mean_iou >= args.min_mean_iou and not failed_classes
-                  and (not args.require_real_world or synthetic_count == 0))
+                  and (not args.require_real_world or (synthetic_count == 0 and len(candidates) >= args.min_samples)))
         model_summaries.append({
             "model_id": result["model_id"], "model_version": result["model_version"],
             "mean_foreground_iou": mean_iou, "evaluated_samples": len(candidates),
