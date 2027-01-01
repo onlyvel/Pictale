@@ -28,7 +28,9 @@ jobs:
           python -m json.tool dataset/contribution-intake.example.json > /dev/null
           python -m json.tool training/PICTALE_Colab_Training.ipynb > /dev/null
           python -m json.tool training/PICTALE_RealWorld_Training.ipynb > /dev/null
-          python -m json.tool training/classes.real-world.example.json > /dev/null\n          python training/run_training_pipeline.py --help > /dev/null\n          python training/package_model.py --help > /dev/null
+          python -m json.tool training/classes.real-world.example.json > /dev/null
+          python training/run_training_pipeline.py --help > /dev/null
+          python training/package_model.py --help > /dev/null
       - name: Validate dataset ingestion and review scripts
         run: |
           node --check scripts/import-annotation-bundles.mjs
