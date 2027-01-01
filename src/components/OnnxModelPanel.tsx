@@ -19,12 +19,19 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [diagnostics, setDiagnostics] = useState<{
+    confidenceKind: "softmax" | "unavailable";
+    meanConfidence: number | null;
+    lowConfidenceFraction: number | null;
+    classPixelCounts: Record<string, number>;
+  } | null>(null);
 
   const run = async () => {
     if (!source || !modelFile || !manifestFile) return;
     setBusy(true);
     setError("");
     setStatus("");
+    setDiagnostics(null);
     try {
       const manifest = JSON.parse(await manifestFile.text()) as OnnxSegmentationManifest;
       const result = await runOnnxSegmentation(modelFile, source, manifest, provider);
@@ -45,6 +52,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
         { label: "Model inference", detail: `${result.model.id} · version ${result.model.version} · ONNX Runtime Web`, confidence: base },
       ];
       const parts = (["Head", "Body", "Right arm", "Left arm", "Right leg", "Left leg"] as SkinPart[]).map(part => ({ part, confidence: base }));
+      setDiagnostics(result.diagnostics);
       onAnalysis({
         bounds: { left, top, right, bottom },
         detections,
@@ -68,6 +76,18 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
       <label className="image-skin-field"><span>Inference backend</span><select value={provider} onChange={event => setProvider(event.target.value as "wasm" | "webgpu")}><option value="wasm">WASM · compatible</option><option value="webgpu">WebGPU · experimental</option></select></label>
       <button className="button secondary full" disabled={!source || !modelFile || !manifestFile || busy} onClick={run}>{busy ? "Running AI inference…" : "Run pretrained AI analysis"}</button>
       {status && <small>{status}</small>}
+      {diagnostics && (
+        <div className="image-skin-diagnostics" aria-live="polite">
+          <strong>Inference quality diagnostics</strong>
+          {diagnostics.confidenceKind === "softmax" ? (
+            <>
+              <p className="helper-copy">Mean pixel confidence: {(diagnostics.meanConfidence! * 100).toFixed(1)}% · Low-confidence pixels (&lt;60%): {(diagnostics.lowConfidenceFraction! * 100).toFixed(1)}%</p>
+              {diagnostics.lowConfidenceFraction! > 0.25 && <p className="image-skin-error" role="status">High uncertainty detected. Review the segmentation before applying it.</p>}
+            </>
+          ) : <p className="helper-copy">This model outputs class IDs, not logits. Calibrated confidence is unavailable.</p>}
+          <small>{Object.entries(diagnostics.classPixelCounts).filter(([, count]) => count > 0).map(([label, count]) => `${label}: ${count.toLocaleString()}`).join(" · ")}</small>
+        </div>
+      )}
       {error && <p className="image-skin-error" role="alert">{error}</p>}
     </div>
   );
