@@ -92,7 +92,8 @@ export function generateSkinFromImage(source: ImageData, options: ImageToSkinOpt
       const point = samplePoint(source, region, u, v, face.face, options.sourceBounds);
       const { x, y, index } = point;
       if (source.data[index + 3] < 48 || !sampleMask(foregroundMask, point, source.width)) continue;
-      const [sampleR,sampleG,sampleB]=sampleEdgeAwareColor(source,x,y,options.edgeAwareSampling!==false);\n      const [r,g,b] = adjustColor(sampleR,sampleG,sampleB,options.contrast??100,options.saturation??100);
+      const [sampleR,sampleG,sampleB]=sampleEdgeAwareColor(source,x,y,options.edgeAwareSampling!==false);
+      const [r,g,b] = adjustColor(sampleR,sampleG,sampleB,options.contrast??100,options.saturation??100);
       let chosen = palette[0], best = Number.POSITIVE_INFINITY;
       for (const candidate of palette) {
         const score = colorDistance(r, g, b, candidate);
