@@ -96,7 +96,7 @@ Run:
 npm run validate:dataset -- dataset/manifest.json
 ```
 
-The validator checks manifest structure, required metadata, unique sample IDs, allowed splits and permissions, path traversal, referenced file existence, MIME values, normalized region coordinates, and reviewer presence for approved annotations.
+The validator checks required metadata, unique sample IDs, allowed splits and permissions, path traversal including symlink escapes, file signatures against declared MIME types, optional SHA-256 checksums, cross-split duplicate assets, source-group split leakage, normalized region bounds, and reviewer presence for approved annotations. Add `sourceGroupId` to every related character/reference/skin family so the validator can detect identity leakage.
 
 The example manifest intentionally references placeholder files. Copy it to `dataset/manifest.json` and replace the sample with real, permission-cleared files before running validation.
 
