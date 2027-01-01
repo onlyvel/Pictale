@@ -113,3 +113,6 @@
 .dataset-annotation-note{margin:0;font-size:9px;line-height:1.55;color:#918b99}
 .dataset-trigger{white-space:nowrap}
 @media(max-width:760px){.dataset-annotation-backdrop{padding:6px;align-items:start}.dataset-annotation-modal{max-height:98vh;padding:13px;border-radius:12px}.dataset-annotation-layout{grid-template-columns:1fr}.dataset-annotation-canvas-wrap{min-height:220px;max-height:48vh}.dataset-annotation-canvas-wrap canvas{max-height:44vh}.dataset-annotation-empty{min-height:220px}.dataset-annotation-controls{display:grid;grid-template-columns:1fr 1fr;align-items:start}.dataset-label-list{grid-row:span 2}.dataset-annotation-controls>.button,.dataset-annotation-note{grid-column:1/-1}.dataset-trigger{font-size:0!important;padding:9px!important}.dataset-trigger svg{margin:0}}
+
+.dataset-skin-status{font-size:9px;color:#8170b3;padding:0 2px}
+.dataset-meta-fields input[type=file]{padding:6px 4px;font-size:9px}
