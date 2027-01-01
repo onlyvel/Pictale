@@ -157,3 +157,8 @@ The synthetic dataset quality report completed with 1,000 approved segmentation 
 ## P3.13 — Model benchmarking and acceptance
 
 `training/benchmark_models.py` compares multiple ONNX bundles on an identical approved split and records per-class IoU/Dice, confusion matrices, per-sample foreground IoU, low-scoring sample IDs, and JSON/CSV reports. It supports real-only filtering and a strict real-world acceptance mode. Acceptance requires a minimum sample count, foreground mean IoU, and coverage/threshold compliance for every foreground class. Thresholds are project gates and must be justified for the target use case. Synthetic metrics remain synthetic-only evidence. Use validation for iteration and preserve the held-out test split for final evaluation.
+
+
+## P3.14 — Dataset Lab Intelligence
+
+`training/analyze_dataset_intelligence.py` adds a pre-training audit for split leakage, duplicate asset hashes across splits, Classic/Slim distribution, per-class coverage, ignored-pixel ratio, connected components, tiny foreground islands, and boundary density. It exports per-sample diagnostics and a machine-readable acceptance result. These are review signals, not semantic truth or annotator confidence; flagged samples must be checked by a human. CI runs the audit against a small generated synthetic fixture as a smoke test only.
