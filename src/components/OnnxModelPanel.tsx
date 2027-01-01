@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { runOnnxSegmentation, type OnnxSegmentationManifest } from "../lib/aiModelRuntime";
 import type { CharacterAnalysis } from "../lib/imageToSkinAnalysis";
 import type { SkinPart } from "../lib/skinUv";
@@ -14,11 +14,36 @@ const maskConfidence = (mask: Uint8Array, confidence: Float32Array) => {
 
 export default function OnnxModelPanel({ source, onAnalysis }: Props) {
   const [modelFile, setModelFile] = useState<File | null>(null);
+  const [hostedModel, setHostedModel] = useState<Blob | null>(null);
+  const [hostedManifest, setHostedManifest] = useState<OnnxSegmentationManifest | null>(null);
+  const [modelSource, setModelSource] = useState<"hosted" | "manual" | "none">("none");
   const [manifestFile, setManifestFile] = useState<File | null>(null);
   const [provider, setProvider] = useState<"wasm" | "webgpu">("wasm");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const [modelResponse, manifestResponse] = await Promise.all([
+          fetch("/models/pictale-segmentation.onnx"),
+          fetch("/models/pictale-model-manifest.json"),
+        ]);
+        if (!modelResponse.ok || !manifestResponse.ok) throw new Error("No local production model is installed.");
+        const length = Number(modelResponse.headers.get("content-length") ?? 0);
+        if (length > 250 * 1024 * 1024) throw new Error("Hosted model exceeds the 250 MB browser limit.");
+        const [blob, manifest] = await Promise.all([modelResponse.blob(), manifestResponse.json() as Promise<OnnxSegmentationManifest>]);
+        if (blob.size === 0 || blob.size > 250 * 1024 * 1024) throw new Error("Hosted model has an invalid size.");
+        if (active) { setHostedModel(blob); setHostedManifest(manifest); setModelSource("hosted"); setStatus(`Ready · ${manifest.id} v${manifest.version}`); }
+      } catch {
+        if (active) setStatus("No bundled model found. Add model files under public/models or load them manually.");
+      }
+    };
+    void load();
+    return () => { active = false; };
+  }, []);
+
   const [diagnostics, setDiagnostics] = useState<{
     confidenceKind: "softmax" | "unavailable";
     meanConfidence: number | null;
@@ -27,7 +52,8 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
   } | null>(null);
 
   const run = async () => {
-    if (!source || !modelFile || !manifestFile) return;
+    const selectedModel: Blob | null = modelFile ?? hostedModel;
+    if (!source || !selectedModel || (!manifestFile && !hostedManifest)) return;
     setBusy(true);
     setError("");
     setStatus("");
@@ -59,7 +85,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
         parts,
         masks: { foreground: result.foreground, hair: result.hair, clothing: result.clothing, accessories: result.accessories },
       });
-      setStatus(`AI masks ready · ${result.model.id} v${result.model.version}`);
+      setModelSource(modelFile || manifestFile ? "manual" : "hosted");\n      setStatus(`AI masks ready · ${result.model.id} v${result.model.version}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "AI model inference failed.");
     } finally {
@@ -70,11 +96,11 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
   return (
     <div className="image-skin-diagnostics" style={{ marginTop: 12 }}>
       <strong>Pretrained AI · ONNX</strong>
-      <p className="helper-copy">Load a compatible ONNX segmentation model and its matching JSON manifest. Files stay in this browser session.</p>
-      <label className="image-skin-field"><span>ONNX model file</span><input type="file" accept=".onnx,application/octet-stream" onChange={event => setModelFile(event.currentTarget.files?.[0] ?? null)}/></label>
-      <label className="image-skin-field"><span>Model manifest</span><input type="file" accept=".json,application/json" onChange={event => setManifestFile(event.currentTarget.files?.[0] ?? null)}/></label>
+      <p className="helper-copy">PICTALE first checks its same-origin <code>/models</code> folder. If no approved bundle is installed, load a compatible ONNX model and manifest manually. Inference runs locally in this browser.</p>\n      <small role="status">{modelSource === "hosted" ? "Bundled model detected." : modelSource === "manual" ? "Using manually selected model." : status}</small>
+      <label className="image-skin-field"><span>ONNX model file</span><input type="file" accept=".onnx,application/octet-stream" onChange={event => { setModelFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); }}/></label>
+      <label className="image-skin-field"><span>Model manifest</span><input type="file" accept=".json,application/json" onChange={event => { setManifestFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); }}/></label>
       <label className="image-skin-field"><span>Inference backend</span><select value={provider} onChange={event => setProvider(event.target.value as "wasm" | "webgpu")}><option value="wasm">WASM · compatible</option><option value="webgpu">WebGPU · experimental</option></select></label>
-      <button className="button secondary full" disabled={!source || !modelFile || !manifestFile || busy} onClick={run}>{busy ? "Running AI inference…" : "Run pretrained AI analysis"}</button>
+      <button className="button secondary full" disabled={!source || !(modelFile || hostedModel) || !(manifestFile || hostedManifest) || busy} onClick={run}>{busy ? "Running AI inference…" : "Run pretrained AI analysis"}</button>
       {status && <small>{status}</small>}
       {diagnostics && (
         <div className="image-skin-diagnostics" aria-live="polite">
