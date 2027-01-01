@@ -75,6 +75,29 @@ function sampleRegion(source: ImageData, region: Region, u: number, v: number, f
   return [source.data[index], source.data[index + 1], source.data[index + 2], source.data[index + 3]];
 }
 
+
+/** Extrudes each mapped face edge into unused UV gutter pixels to reduce filtered edge bleed. */
+export function correctUvSeams(pixels:string[],model:"Classic"|"Slim"):string[] {
+  if(pixels.length!==4096)throw new Error("Expected a 64×64 skin texture");
+  const faces=getSkinUvFaces(model);
+  const occupied=new Uint8Array(4096);
+  for(const face of faces)for(let y=face.y;y<face.y+face.height;y++)for(let x=face.x;x<face.x+face.width;x++)occupied[y*64+x]=1;
+  const output=[...pixels];
+  for(const face of faces){
+    for(let y=face.y;y<face.y+face.height;y++)for(let x=face.x;x<face.x+face.width;x++){
+      if(x!==face.x&&x!==face.x+face.width-1&&y!==face.y&&y!==face.y+face.height-1)continue;
+      const color=pixels[y*64+x];
+      if(color==="transparent")continue;
+      for(const [nx,ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+        if(nx<0||ny<0||nx>=64||ny>=64)continue;
+        const index=ny*64+nx;
+        if(!occupied[index]&&output[index]==="transparent")output[index]=color;
+      }
+    }
+  }
+  return output;
+}
+
 /** Converts a front-facing character illustration into a procedural 64×64 Minecraft UV texture. */
 export function generateSkinFromImage(source: ImageData, options: ImageToSkinOptions): string[] {
   if (!source.width || !source.height || source.data.length !== source.width * source.height * 4) {
@@ -112,5 +135,5 @@ export function generateSkinFromImage(source: ImageData, options: ImageToSkinOpt
     }
   }
 
-  return applyShadingStyle(pixels, options.shading, options.detail === "Low" ? 0.42 : options.detail === "Medium" ? 0.62 : 0.78);
+  const corrected = correctUvSeams(pixels, options.model);\n  return applyShadingStyle(corrected, options.shading, options.detail === "Low" ? 0.42 : options.detail === "Medium" ? 0.62 : 0.78);
 }
