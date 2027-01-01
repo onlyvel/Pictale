@@ -174,3 +174,10 @@ The browser ONNX runtime now returns per-inference diagnostics alongside the seg
 - Explicitly reports confidence as unavailable for class-map outputs; it does not fabricate a confidence score.
 
 These values are review signals, not calibrated probabilities or proof of correctness. Softmax confidence can be overconfident, especially when the model is evaluated outside its training distribution. Always inspect the generated masks and use the held-out real-world benchmark gate before considering a model suitable for real inputs.
+
+
+## P3.16 — Production model loading integration
+
+The browser inference panel now probes only same-origin static assets at `/models/pictale-segmentation.onnx` and `/models/pictale-model-manifest.json`. Place a reviewed model/manifest pair in `public/models/` to enable automatic loading after deployment. When the pair is absent or cannot be fetched, users can still select local files manually. The runtime accepts a Blob, enforces the 250 MB limit, and checks model tensor metadata against the manifest before inference. No external model host is contacted automatically.
+
+No production checkpoint is bundled in this change. The existing ONNX checkpoint was trained and evaluated on synthetic data only, so it must not be promoted as a real-world-ready default. Model licensing, independent real-world evaluation, and performance testing are still release gates.
