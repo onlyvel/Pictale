@@ -38,9 +38,11 @@ export type ModelSegmentation = {
 const validateManifest = (manifest: OnnxSegmentationManifest) => {
   if (!manifest.id.trim() || !manifest.version.trim()) throw new Error("Model manifest needs an id and version.");
   if (!Number.isInteger(manifest.input.width) || !Number.isInteger(manifest.input.height) || manifest.input.width < 16 || manifest.input.height < 16) throw new Error("Model input dimensions must be integers of at least 16 pixels.");
-  if (!manifest.classes.length || !manifest.classes.some(item => ["foreground", "hair", "clothing", "accessory", "skin", "face"].includes(item.label))) throw new Error("Model manifest must define at least one foreground semantic class.");
+  if (!Array.isArray(manifest.classes) || manifest.classes.length < 2 || !manifest.classes.some(item => ["foreground", "hair", "clothing", "accessory", "skin", "face"].includes(item.label))) throw new Error("Model manifest must define background and at least one foreground semantic class.");
   if (new Set(manifest.classes.map(item => item.id)).size !== manifest.classes.length) throw new Error("Model class IDs must be unique.");
-  if (manifest.classes.some(item => !Number.isInteger(item.id) || item.id < 0)) throw new Error("Model class IDs must be non-negative integers.");
+  if (manifest.classes.some((item, index) => !Number.isInteger(item.id) || item.id !== index)) throw new Error("Model class IDs must be contiguous and match output channel order, starting at 0.");
+  if (manifest.classes[0]?.label !== "background") throw new Error("Semantic class 0 must be background.");
+  if (![manifest.input.scale, ...manifest.input.mean, ...manifest.input.std].every(Number.isFinite)) throw new Error("Input normalization values must be finite numbers.");
   if (manifest.input.std.some(value => value === 0)) throw new Error("Input standard deviations cannot be zero.");
 };
 
@@ -144,9 +146,21 @@ export async function runOnnxSegmentation(
     const outputName = manifest.output.name ?? session.outputNames[0];
     if (!session.inputNames.includes(inputName)) throw new Error(`Model input "${inputName}" was not found. Available: ${session.inputNames.join(", ")}`);
     if (!session.outputNames.includes(outputName)) throw new Error(`Model output "${outputName}" was not found. Available: ${session.outputNames.join(", ")}`);
+    const inputMetadata = session.inputMetadata.find(item => item.name === inputName);
+    const inputDims = inputMetadata?.dimensions;
+    const expectedInput = manifest.input.layout === "NCHW"
+      ? [1, 3, manifest.input.height, manifest.input.width]
+      : [1, manifest.input.height, manifest.input.width, 3];
+    if (inputDims && inputDims.length === 4 && inputDims.some((dim, index) => typeof dim === "number" && dim > 0 && dim !== expectedInput[index])) {
+      throw new Error(`Manifest input shape does not match the ONNX model. Expected [${expectedInput.join(", ")}], model declares [${inputDims.join(", ")}].`);
+    }
     const result = await session.run({ [inputName]: toInputTensor(image, manifest) });
     const output = result[outputName];
     if (!output) throw new Error("The model did not return the configured output tensor.");
+    if (manifest.output.kind === "logits") {
+      const channelCount = manifest.output.layout === "NCHW" ? output.dims[1] : output.dims[3];
+      if (channelCount !== manifest.classes.length) throw new Error(`Manifest defines ${manifest.classes.length} classes, but ONNX output contains ${channelCount} channels.`);
+    }
     const decoded = decodeOutput(output.data as ArrayLike<number>, output.dims, manifest);
     const classLabels = new Map(manifest.classes.map(item => [item.id, item.label]));
     const makeMask = (accepted: SemanticLabel[]) => {
