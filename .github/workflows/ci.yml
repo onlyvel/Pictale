@@ -22,9 +22,13 @@ jobs:
           python-version: "3.11"
       - name: Validate training source and notebook JSON
         run: |
-          python -m py_compile training/train_segmentation.py
+          python -m py_compile training/train_segmentation.py scripts/generate-synthetic-dataset.py
           python -m json.tool training/classes.example.json > /dev/null
           python -m json.tool training/PICTALE_Colab_Training.ipynb > /dev/null
+      - name: Synthetic dataset generation smoke test
+        run: |
+          python scripts/generate-synthetic-dataset.py --output /tmp/pictale-synthetic --samples 30 --seed 42
+          node scripts/validate-dataset.mjs /tmp/pictale-synthetic/manifest.json
       - name: Install dependencies
         run: npm install
       - name: Typecheck and build
