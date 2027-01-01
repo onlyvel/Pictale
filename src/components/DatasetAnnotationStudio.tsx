@@ -24,7 +24,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
     context.clearRect(0,0,width,height); context.drawImage(image,0,0,width,height);
     const overlay=context.createImageData(width,height);
     for(let i=0;i<mask.length;i++){
-      const hex=(LABELS[mask[i]]??LABELS[0]).color.slice(1),p=i*4;
+      if(mask[i]===255)continue;\n      const hex=(LABELS[mask[i]]??LABELS[0]).color.slice(1),p=i*4;
       overlay.data[p]=parseInt(hex.slice(0,2),16); overlay.data[p+1]=parseInt(hex.slice(2,4),16); overlay.data[p+2]=parseInt(hex.slice(4,6),16);
       overlay.data[p+3]=mask[i]===0?0:112;
     }
@@ -34,7 +34,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   const loadImage=(file?:File)=>{
     if(!file||!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10*1024*1024)return;
     const url=URL.createObjectURL(file),image=new Image();
-    image.onload=()=>{const width=image.naturalWidth,height=image.naturalHeight;if(width>4096||height>4096||width*height>12000000){URL.revokeObjectURL(url);return;}imageRef.current=image;maskRef.current=new Uint8Array(width*height);historyRef.current=[];setUndoCount(0);setDimensions({width,height});setSourceName(file.name);setSourceFile(file);URL.revokeObjectURL(url);};
+    image.onload=()=>{const width=image.naturalWidth,height=image.naturalHeight;if(width>4096||height>4096||width*height>12000000){URL.revokeObjectURL(url);return;}imageRef.current=image;maskRef.current=new Uint8Array(width*height);maskRef.current.fill(255);historyRef.current=[];setUndoCount(0);setDimensions({width,height});setSourceName(file.name);setSourceFile(file);URL.revokeObjectURL(url);};
     image.onerror=()=>URL.revokeObjectURL(url); image.src=url;
   };
   const stamp=(event:PointerEvent<HTMLCanvasElement>)=>{
