@@ -12,8 +12,8 @@ function parseColor(value: string): RGB | null {
 function hueShift(c: RGB, amount: number): RGB {
   const max=Math.max(c.r,c.g,c.b)/255,min=Math.min(c.r,c.g,c.b)/255,d=max-min;
   let h=0;if(d){if(max===c.r/255)h=((c.g-c.b)/255/d)%6;else if(max===c.g/255)h=(c.b-c.r)/255/d+2;else h=(c.r-c.g)/255/d+4;}h=(h*60+360+amount)%360;
-  const s=d===0?0:d/(1-Math.abs(2*(max+min)/2-1)),l=(max+min)/2,k=n=>(n+h/30)%12,a=s*Math.min(l,1-l);
-  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  const s=d===0?0:d/(1-Math.abs(2*(max+min)/2-1)),l=(max+min)/2,k=(n: number)=>(n+h/30)%12,a=s*Math.min(l,1-l);
+  const f=(n: number)=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
   return {r:f(0)*255,g:f(8)*255,b:f(4)*255,a:c.a};
 }
 function mix(a:RGB,b:RGB,t:number):RGB{return{r:a.r+(b.r-a.r)*t,g:a.g+(b.g-a.g)*t,b:a.b+(b.b-a.b)*t,a:a.a};}
