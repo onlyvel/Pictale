@@ -192,7 +192,7 @@ The current P2 implementation adds working, deterministic tools to the editor:
 | Custom preset editor | Save, apply, and delete local palette + shading presets | Stored in browser localStorage on this device |
 | Custom lighting profiles | Save and reuse named ambient/key-light combinations | Local-only; no cloud sync |
 | Skin quality analyzer | Reports UV coverage, stray pixels, isolated pixels, color count, warnings, and heuristic score | Score is diagnostic guidance, not artistic judgement or a compatibility guarantee |
-| Preview environment | Studio, Dark, and Warm renderer backgrounds | Viewing-only; does not modify exported texture |
+| Advanced skin material | Standard, Ghost, and Cutout material preview modes with opacity and alpha-test controls | Preview-only material simulation; does not rewrite the skin texture |\n| Preview environment | Studio, Dark, and Warm renderer backgrounds | Viewing-only; does not modify exported texture |
 
 The P2 tools are undoable when they modify texture pixels. Custom presets and lighting profiles are persisted locally. The 3D preview environment affects only the renderer background.
 
