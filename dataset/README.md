@@ -1,6 +1,6 @@
 # PICTALE Dataset
 
-This folder defines the data contract for future PICTALE training. It does not contain a real training dataset yet.
+This folder defines the data contract for PICTALE training. Real contributor-provided samples are not populated yet. An original synthetic dataset can be generated locally with `scripts/generate-synthetic-dataset.py` (default 1,000 paired samples); see the synthetic workflow below.
 
 ## Quick start
 
