@@ -105,7 +105,7 @@ def main():
         model.train(); total=0
         for images,masks in train:
             images,masks=images.to(device),masks.to(device); optimizer.zero_grad(set_to_none=True)
-            with torch.autocast(device_type=device.type,enabled=device.type=="cuda"): loss=F.cross_entropy(model(images),masks)
+            with torch.autocast(device_type=device.type,enabled=device.type=="cuda"): loss=F.cross_entropy(model(images),masks,ignore_index=255)
             scaler.scale(loss).backward(); scaler.step(optimizer); scaler.update(); total+=loss.item()
         metrics=evaluate(model,val,device,len(config["classes"])); row={"epoch":epoch,"train_loss":total/max(1,len(train)),**metrics}; history.append(row); print(json.dumps(row))
         if metrics["mean_iou"]>best:
