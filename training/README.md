@@ -9,6 +9,10 @@ This is a reproducible semantic-segmentation starter pipeline, not a trained mod
 - `requirements.txt`: Colab dependencies.
 - `PICTALE_Colab_Training.ipynb`: Google Colab workflow with Google Drive persistence.
 
+## Annotation tool
+
+Use **Dataset Lab** in PICTALE's top bar to paint masks locally in the browser. The tool exports a grayscale class-ID mask PNG and a sample JSON template. Copy the original image and mask into the paths referenced by that JSON, add the paired 64×64 skin, append the JSON object to the manifest `samples` array, and change the model field if needed. The tool intentionally marks exports as `in_progress`; a reviewer must approve the annotation before training.
+
 ## Dataset requirements
 
 Each sample must have an image, paired skin, `annotations.status: approved`, a segmentation mask asset, and a split. Keep source identities in one split using `sourceGroupId`. Class ID 0 is background; IDs must be contiguous from 0. Supported semantic labels: background, foreground, hair, clothing, accessory, skin, face, other.
