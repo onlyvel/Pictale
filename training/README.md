@@ -17,7 +17,7 @@ Use **Dataset Lab** in PICTALE's top bar to paint masks locally in the browser. 
 
 Each sample must have an image, paired skin, `annotations.status: approved`, a segmentation mask asset, and a split. Keep source identities in one split using `sourceGroupId`. Class ID 0 is background; IDs must be contiguous from 0. Supported semantic labels: background, foreground, hair, clothing, accessory, skin, face, other.
 
-By default masks are grayscale PNGs whose pixel values equal class IDs. If `palette` is configured in classes JSON, masks are interpreted as RGB and exact colors map to class IDs. Unknown values fail training instead of silently becoming background.
+By default masks are grayscale PNGs whose pixel values equal class IDs. Pixel value `255` means unlabelled/ignored, so annotators do not have to guess hidden or ambiguous regions. If `palette` is configured in classes JSON, masks are interpreted as RGB and exact colors map to class IDs. Other unknown values fail training instead of silently becoming background.
 
 ## Run
 
