@@ -13,7 +13,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   const drawingRef=useRef(false), changedRef=useRef(false);
   const [sourceName,setSourceName]=useState(""), [sourceFile,setSourceFile]=useState<File|null>(null), [skinFile,setSkinFile]=useState<File|null>(null), [model,setModel]=useState<"Classic"|"Slim">("Classic"), [dimensions,setDimensions]=useState({width:0,height:0});
   const [activeLabel,setActiveLabel]=useState(2), [brushSize,setBrushSize]=useState(18), [tool,setTool]=useState<"brush"|"eraser">("brush");
-  const [undoCount,setUndoCount]=useState(0), [sampleId,setSampleId]=useState("character-0001"), [sourceGroupId,setSourceGroupId]=useState("character-group-0001");
+  const [undoCount,setUndoCount]=useState(0), [labelCoverage,setLabelCoverage]=useState(0), [sampleId,setSampleId]=useState("character-0001"), [sourceGroupId,setSourceGroupId]=useState("character-group-0001");
   const [split,setSplit]=useState<"train"|"validation"|"test">("train"), [permission,setPermission]=useState("created_by_contributor");
   const [source,setSource]=useState(""), [attribution,setAttribution]=useState("");
   const redraw=()=>{
@@ -50,7 +50,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   };
   const onPointerDown=(event:PointerEvent<HTMLCanvasElement>)=>{if(!maskRef.current)return;drawingRef.current=true;changedRef.current=false;event.currentTarget.setPointerCapture(event.pointerId);stamp(event);};
   const onPointerMove=(event:PointerEvent<HTMLCanvasElement>)=>{if(drawingRef.current)stamp(event);};
-  const onPointerUp=()=>{drawingRef.current=false;changedRef.current=false;};
+  const onPointerUp=()=>{drawingRef.current=false;changedRef.current=false;const mask=maskRef.current;if(mask?.length){let count=0;for(let i=0;i<mask.length;i++)if(mask[i]!==255)count++;setLabelCoverage(Math.round(count/mask.length*100));}};
   const undo=()=>{const previous=historyRef.current.pop();if(!previous)return;maskRef.current=previous;setUndoCount(historyRef.current.length);redraw();};
   const loadSkin=(file?:File)=>{
     if(!file||file.type!=="image/png"||file.size>2*1024*1024)return;
@@ -88,7 +88,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
           {!sourceName?<button className="dataset-annotation-empty" onClick={()=>fileRef.current?.click()}><span>Choose character reference</span><small>PNG, JPG, WebP · up to 10 MB</small></button>:<>
             <div className="dataset-annotation-toolbar"><button className={tool==="brush"?"uv-toggle active":"uv-toggle"} onClick={()=>setTool("brush")}><Paintbrush size={14}/> Brush</button><button className={tool==="eraser"?"uv-toggle active":"uv-toggle"} onClick={()=>setTool("eraser")}><Eraser size={14}/> Eraser</button><button className="uv-toggle" onClick={undo} disabled={!undoCount}><Undo2 size={14}/> Undo</button><label className="dataset-brush-size">Size <input type="range" min="4" max="64" value={brushSize} onChange={event=>setBrushSize(Number(event.target.value))}/> {brushSize}</label></div>
             <div className="dataset-annotation-canvas-wrap"><canvas ref={canvasRef} width={dimensions.width||1} height={dimensions.height||1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}/></div>
-            <span className="dataset-file-meta">{sourceName} · {dimensions.width} × {dimensions.height}</span>
+            <span className="dataset-file-meta">{sourceName} · {dimensions.width} × {dimensions.height} · {labelCoverage}% labelled</span>
           </>}
         </div>
         <aside className="dataset-annotation-controls">
@@ -97,14 +97,14 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
             <label>Paired 64×64 skin (PNG)<input ref={skinRef} type="file" accept="image/png" onChange={event=>loadSkin(event.target.files?.[0])}/></label>
             <small className="dataset-skin-status">{skinFile?"Paired skin ready · 64 × 64":"Required: upload the matching Minecraft skin PNG."}</small>
             <label>Skin model<select value={model} onChange={event=>setModel(event.target.value as "Classic"|"Slim")}><option value="Classic">Classic</option><option value="Slim">Slim</option></select></label>
-            <label>Sample ID<input value={sampleId} onChange={event=>setSampleId(event.target.value.replace(/[^a-zA-Z0-9._-]/g,"-"))}/></label>
+            <label>Sample ID<input value={sampleId} onChange={event=>setSampleId(event.target.value.replace(/[^a-zA-Z0-9._-]/g,"-").replace(/^[^a-zA-Z0-9]+/,"").slice(0,80))}/></label>
             <label>Source group ID<input value={sourceGroupId} onChange={event=>setSourceGroupId(event.target.value.replace(/[^a-zA-Z0-9._-]/g,"-"))}/></label>
             <label>Split<select value={split} onChange={event=>setSplit(event.target.value as typeof split)}><option value="train">Train</option><option value="validation">Validation</option><option value="test">Test</option></select></label>
             <label>Permission<select value={permission} onChange={event=>setPermission(event.target.value)}><option value="created_by_contributor">Created by contributor</option><option value="explicit_permission">Explicit permission</option><option value="public_domain">Public domain</option><option value="approved_license">Approved license</option></select></label>
             <label>Source / license<input value={source} onChange={event=>setSource(event.target.value)} placeholder="Where the asset came from"/></label>
             <label>Attribution<input value={attribution} onChange={event=>setAttribution(event.target.value)} placeholder="Creator or required credit"/></label>
           </div>
-          <button className="button primary full" disabled={!sourceName||!skinFile||!sampleId.trim()||!sourceGroupId.trim()} onClick={exportMask}><Download size={15}/> Export mask + sample JSON</button>
+          <button className="button primary full" disabled={!sourceName||!skinFile||labelCoverage===0||!sampleId.trim()||!sourceGroupId.trim()} onClick={exportMask}><Download size={15}/> Export mask + sample JSON</button>
           <p className="dataset-annotation-note">Mask pixels store class IDs 0–6 as grayscale values. Upload a matching 64×64 skin PNG first. Export saves the reference image, skin, mask, and JSON separately. The sample starts as <b>in_progress</b>; it must be reviewed before training.</p>
         </aside>
       </div>
