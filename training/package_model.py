@@ -35,7 +35,7 @@ def main() -> None:
     if args.dataset_summary:
         summary = json.loads(args.dataset_summary.read_text(encoding="utf-8"))
 
-    model_card = {
+    split_counts = summary.get("split_counts") or {\n        name: details.get("approved_samples", 0)\n        for name, details in summary.get("splits", {}).items()\n    }\n\n    model_card = {
         "name": "PICTALE Semantic Segmentation",
         "model_id": manifest.get("id"),
         "version": manifest.get("version"),
@@ -45,7 +45,7 @@ def main() -> None:
         "training_data": {\n            "profile": args.data_profile,
             "type": ("permission-cleared real-world dataset (manifest-gated; rights still require human verification)" if args.data_profile == "real-world" else "procedurally generated synthetic dataset"),
             "samples": summary.get("approved_segmentation_samples"),
-            "split_counts": summary.get("split_counts"),
+            "split_counts": split_counts,
             "limitations": ("Real-world data profile selected. Performance claims still require inspection of provenance, independent annotations, and held-out test results." if args.data_profile == "real-world" else "Synthetic-only training data. Performance on real character photographs has not been established.")
         },
         "intended_use": "Experimental local semantic-mask assistance in PICTALE Image-to-Skin.",
