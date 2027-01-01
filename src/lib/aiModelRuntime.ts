@@ -136,13 +136,12 @@ const resizeMask = (mask: Uint8Array, fromWidth: number, fromHeight: number, toW
 
 /** Loads a user-supplied ONNX segmentation model. Model weights are never uploaded. */
 export async function runOnnxSegmentation(
-  modelFile: File,
+  modelFile: Blob,
   image: ImageData,
   manifest: OnnxSegmentationManifest,
   provider: "wasm" | "webgpu" = "wasm",
 ): Promise<ModelSegmentation> {
   validateManifest(manifest);
-  if (!modelFile.name.toLowerCase().endsWith(".onnx")) throw new Error("Choose an ONNX .onnx model file.");
   if (modelFile.size === 0 || modelFile.size > 250 * 1024 * 1024) throw new Error("Model file must be between 1 byte and 250 MB.");
   const session = await ort.InferenceSession.create(await modelFile.arrayBuffer(), {
     executionProviders: provider === "webgpu" ? ["webgpu", "wasm"] : ["wasm"],
