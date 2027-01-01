@@ -1,0 +1,116 @@
+# PICTALE — AI Training Foundations (P3.1–P3.2)
+
+This document describes the shipped integration and dataset foundations. It does not claim that PICTALE has trained or bundled a production model.
+
+## P3.1 — ONNX inference integration
+
+PICTALE now has a browser-side ONNX segmentation adapter in `src/lib/aiModelRuntime.ts`.
+
+### What it provides
+
+- Loads a user-selected ONNX model from a local `File`.
+- Runs inference in the browser through ONNX Runtime Web.
+- Supports WASM CPU inference and an optional WebGPU execution provider with WASM fallback.
+- Configurable input tensor name, width, height, NCHW/NHWC layout, RGB/BGR channel order, scale, mean, and standard deviation.
+- Configurable output tensor name, NCHW/NHWC layout, logits or class-map output.
+- Converts semantic class IDs into foreground, hair, clothing, and accessory masks at the source image dimensions.
+- Releases the inference session after each run.
+- Does not upload the reference image or model file to a PICTALE server.
+
+### Model manifest
+
+Start from `src/lib/aiModelManifest.example.json`. The manifest must match the actual model's exported tensor names, dimensions, normalization, output layout, and class IDs. The example is a structural template—not a claim that an arbitrary model uses those tensor names or labels.
+
+The runtime expects a batch-1, four-dimensional segmentation output. Classification models, detection models, multi-output models, and models with custom preprocessing/postprocessing need a dedicated adapter.
+
+### Loading policy
+
+PICTALE does not bundle third-party model weights yet. A checkpoint must be reviewed for:
+- model card and source provenance;
+- commercial and redistribution permissions;
+- training-data and output restrictions;
+- expected preprocessing and class taxonomy;
+- mobile-browser memory, latency, and file-size constraints.
+
+A model that is research-only or non-commercial must not be treated as a production dependency. No model is automatically downloaded from an unknown URL.
+
+### Current boundary
+
+The ONNX runtime adapter is implemented, but no vetted pretrained segmentation checkpoint is bundled or selected as the default. The existing heuristic analyzer remains the fallback. A compatible ONNX file and matching manifest are required to obtain learned segmentation output.
+
+## P3.2 — Dataset engineering
+
+### Sample structure
+
+Each sample pairs:
+- a character reference image;
+- a 64×64 Minecraft skin texture;
+- the target model (Classic or Slim);
+- a dataset split;
+- license/provenance information;
+- annotation status and optional segmentation/region annotations.
+
+See:
+- `dataset/schema/pictale-sample.schema.json`
+- `dataset/manifest.example.json`
+
+### Directory convention
+
+```text
+dataset/
+  images/
+  skins/
+  masks/
+  manifest.json
+  schema/
+    pictale-sample.schema.json
+```
+
+Paths in the manifest are relative to the manifest file. Keep contributor/source permissions with every sample. Do not add images or skins unless the contributor created them, granted explicit permission, or the material has a verified license that permits the intended dataset use.
+
+### Splits and leakage
+
+Assign each character/source identity to exactly one split. Do not put near-duplicates, alternate crops, or the paired skin from the same source identity across train, validation, and test. This prevents evaluation leakage.
+
+Recommended initial split target after enough approved samples exist:
+- train: 80%;
+- validation: 10%;
+- test: 10%.
+
+These are targets, not minimum dataset requirements. Keep the test split untouched during model iteration.
+
+### Annotation rules
+
+- Use normalized coordinates from 0 to 1 for region boxes.
+- Use consistent labels from the schema.
+- Mark annotations `approved` only after human review.
+- Record a reviewer for approved annotations.
+- Store segmentation masks as image assets and record their MIME type and dimensions.
+- Keep ambiguous/occluded regions unannotated rather than guessing.
+
+### Validation
+
+Run:
+
+```bash
+npm run validate:dataset -- dataset/manifest.json
+```
+
+The validator checks manifest structure, required metadata, unique sample IDs, allowed splits and permissions, path traversal, referenced file existence, MIME values, normalized region coordinates, and reviewer presence for approved annotations.
+
+The example manifest intentionally references placeholder files. Copy it to `dataset/manifest.json` and replace the sample with real, permission-cleared files before running validation.
+
+## Phase completion status
+
+| Workstream | Status |
+| --- | --- |
+| ONNX browser inference adapter | Implemented |
+| Model manifest contract | Implemented |
+| Semantic mask output contract | Implemented |
+| Vetted pretrained checkpoint | Not bundled; licensing/model evaluation remains |
+| Dataset schema and example manifest | Implemented |
+| Dataset validation script | Implemented |
+| Actual curated dataset | Not populated |
+| Human-reviewed annotations | Not populated |
+
+P3.3 training must wait until a legally usable model/checkpoint strategy and a sufficiently curated dataset are selected.
