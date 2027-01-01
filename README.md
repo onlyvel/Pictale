@@ -188,8 +188,9 @@ The Image-to-Skin workflow now includes additional deterministic processing cont
 | Smart crop padding | Expands the estimated character bounds before UV sampling | Bounding-box estimation remains heuristic |
 | Segmentation assistance toggle | Enables or bypasses foreground and semantic candidate masks | Bypassing masks does not improve semantic understanding |
 | Mask refinement | Balanced, Keep details, and Clean silhouette 3×3 mask refinement | Can remove small intentional details |
+| Edge-aware sampling | Samples nearby source pixels with a color-distance gate to reduce edge color bleeding | Does not infer hidden geometry or texture details |
 | Contrast and saturation controls | Adjusts sampled source colors before palette matching | Global adjustments can affect skin, clothing, and hair together |
-| Per-part reconstruction controls | Regenerate and apply selected body regions | Uses fixed front-reference anatomy regions |
+| Per-part reconstruction controls | Regenerate selected body regions and merge only selected parts into the existing skin | Uses fixed front-reference anatomy regions; unselected editor parts are preserved |
 | Generation diagnostics | Reports visible pixels, mapped UV pixels, palette size, and coverage per body part | Diagnostics measure texture occupancy, not visual likeness |
 | Local processing | Source image and masks are processed in the browser | No server-side trained model is used |
 
