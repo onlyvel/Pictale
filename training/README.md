@@ -11,7 +11,7 @@ This is a reproducible semantic-segmentation starter pipeline, not a trained mod
 
 ## Annotation tool
 
-Use **Dataset Lab** in PICTALE's top bar to paint masks locally in the browser. The tool exports a grayscale class-ID mask PNG and a sample JSON template. Copy the original image and mask into the paths referenced by that JSON, add the paired 64×64 skin, append the JSON object to the manifest `samples` array, and change the model field if needed. The tool intentionally marks exports as `in_progress`; a reviewer must approve the annotation before training.
+Use **Dataset Lab** in PICTALE's top bar to paint masks locally in the browser. Upload the reference image and matching 64×64 skin PNG, choose Classic/Slim, then export. The tool downloads the reference image, skin, grayscale class-ID mask PNG, and sample JSON. Move the three image files to the folders referenced by the JSON and append the JSON object to the manifest `samples` array. The tool intentionally marks exports as `in_progress`; a reviewer must approve the annotation before training.
 
 ## Dataset requirements
 
