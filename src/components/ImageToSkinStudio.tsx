@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ImagePlus, WandSparkles, X, Check, RotateCcw } from "lucide-react";
 import { generateSkinFromImage, type ImageToSkinOptions } from "../lib/imageToSkin";
 import type { ShadingStyle } from "../lib/shadingEngine";
+import { analyzeCharacterReference, type CharacterAnalysis } from "../lib/imageToSkinAnalysis";
+import { getSkinUvFaces, SKIN_PARTS, type SkinPart } from "../lib/skinUv";
 
 type Props = {
   onApply: (pixels: string[], model: "Classic" | "Slim") => void;
@@ -19,6 +21,8 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
   const [outerLayer, setOuterLayer] = useState(true);
   const [detail, setDetail] = useState<"Low" | "Medium" | "High">("High");
   const [generated, setGenerated] = useState<string[] | null>(null);
+  const [analysis, setAnalysis] = useState<CharacterAnalysis | null>(null);
+  const [enabledParts, setEnabledParts] = useState<SkinPart[]>([...SKIN_PARTS]);
   const [error, setError] = useState("");
   const previewRef = useRef<HTMLCanvasElement>(null);
 
@@ -45,7 +49,9 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
       const width = Math.max(1, Math.round(image.naturalWidth * scale));
       const height = Math.max(1, Math.round(image.naturalHeight * scale));
       context.drawImage(image, Math.round((256 - width) / 2), Math.round((256 - height) / 2), width, height);
-      setSource(context.getImageData(0, 0, 256, 256));
+      const imageData = context.getImageData(0, 0, 256, 256);
+      setSource(imageData);
+      try { setAnalysis(analyzeCharacterReference(imageData)); } catch { setAnalysis(null); }
       setSourceUrl(current => { if (current) URL.revokeObjectURL(current); return url; });
       setFileName(file.name);
       setGenerated(null);
@@ -94,7 +100,8 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
               <input type="file" accept="image/png,image/jpeg,image/webp" onChange={loadImage}/>
             </label>
             <span className="image-skin-filename">{fileName || "PNG · JPG · WebP · Max 10 MB"}</span>
-            <p className="helper-copy">Best results: one clearly visible character, facing forward, with head, torso, arms, and legs in frame. This first generation engine uses procedural image sampling; it does not identify character anatomy with an AI model.</p>
+            <p className="helper-copy">Local analysis estimates the silhouette and color regions. It is a heuristic assistant, not a trained semantic AI model; hair, clothing, and accessories need visual review.</p>
+            {analysis && <div className="image-skin-diagnostics"><strong>Character analysis</strong>{analysis.detections.map(item=><div className="image-skin-detection" key={item.label}><span>{item.label}<small>{item.detail}</small></span><b>{Math.round(item.confidence*100)}%</b></div>)}</div>}
           </div>
           <div className="image-skin-config">
             <label className="eyebrow">02 · GENERATION CONFIGURATION</label>
@@ -107,8 +114,11 @@ export default function ImageToSkinStudio({ onApply, onClose }: Props) {
           <div className="image-skin-result">
             <label className="eyebrow">03 · GENERATED TEXTURE</label>
             <div className="image-skin-preview"><canvas ref={previewRef} width={64} height={64}/>{!generated&&<span>Texture preview appears here</span>}</div>
-            {generated ? <div className="image-skin-result-meta"><span><Check size={14}/> 64 × 64 texture ready</span><button className="text-action" onClick={()=>setGenerated(null)}><RotateCcw size={13}/> Reset</button></div> : <p className="helper-copy">Generate to inspect the UV texture before applying it to the editor.</p>}
-            <button className="button primary full" disabled={!generated} onClick={()=>generated&&onApply(generated,model)}>Apply to editor</button>
+            {generated ? <>
+              <div className="image-skin-result-meta"><span><Check size={14}/> 64 × 64 texture ready</span><button className="text-action" onClick={()=>setGenerated(null)}><RotateCcw size={13}/> Reset</button></div>
+              <div className="image-skin-part-editor"><strong>Reconstruction parts</strong><p className="helper-copy">Toggle parts before applying. Disabled parts become transparent.</p>{SKIN_PARTS.map(part=><label key={part}><input type="checkbox" checked={enabledParts.includes(part)} onChange={event=>setEnabledParts(current=>event.target.checked?[...current,part]:current.filter(value=>value!==part))}/>{part}</label>)}</div>
+            </> : <p className="helper-copy">Generate to inspect the UV texture before applying it to the editor.</p>}
+            <button className="button primary full" disabled={!generated||enabledParts.length===0} onClick={()=>{if(!generated)return;const allowed=new Set(enabledParts);const result=[...generated];for(const face of getSkinUvFaces(model)){if(!allowed.has(face.part))for(let y=face.y;y<face.y+face.height;y++)for(let x=face.x;x<face.x+face.width;x++)result[y*64+x]="transparent";}onApply(result,model);}}>Apply selected parts</button>
           </div>
         </div>
         {error && <p className="image-skin-error" role="alert">{error}</p>}
