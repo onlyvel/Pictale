@@ -89,13 +89,43 @@ def main():
     p.add_argument("--manifest",type=Path,required=True); p.add_argument("--classes",type=Path,required=True); p.add_argument("--output",type=Path,default=Path("artifacts"))
     p.add_argument("--size",type=int,default=256); p.add_argument("--epochs",type=int,default=30); p.add_argument("--batch-size",type=int,default=8)
     p.add_argument("--learning-rate",type=float,default=.001); p.add_argument("--base-channels",type=int,default=16); p.add_argument("--seed",type=int,default=42); p.add_argument("--workers",type=int,default=2)
+    p.add_argument("--real-world-only",action="store_true",help="Exclude synthetic samples from every split.")
+    p.add_argument("--require-real-world",action="store_true",help="Require a provenance-reviewed real-world dataset and minimum split counts.")
+    p.add_argument("--min-real-train",type=int,default=50); p.add_argument("--min-real-validation",type=int,default=10); p.add_argument("--min-real-test",type=int,default=10)
     a=p.parse_args()
     if a.size<64 or a.size%16: raise ValueError("--size must be >=64 and divisible by 16.")
     if a.epochs<1 or a.batch_size<1: raise ValueError("epochs and batch size must be positive.")
+    if a.min_real_train < 1 or a.min_real_validation < 1 or a.min_real_test < 1: raise ValueError("Real-world minimum split counts must be positive.")
     seed_everything(a.seed); manifest=json.loads(a.manifest.read_text(encoding="utf-8")); config=load_config(a.classes); root=a.manifest.parent
-    approved=[s for s in manifest.get("samples",[]) if s.get("annotations",{}).get("status")=="approved" and s.get("annotations",{}).get("segmentation")]
-    splits={name:[s for s in approved if s.get("split")==name] for name in ("train","validation","test")}
+    if not isinstance(manifest.get("samples"),list): raise ValueError("Dataset manifest must contain a samples array.")
+    approved=[s for s in manifest.get("samples",[]) if isinstance(s,dict) and s.get("annotations",{}).get("status")=="approved" and s.get("annotations",{}).get("segmentation")]
+    def is_synthetic(sample):
+        metadata=sample.get("metadata") or {}
+        return "synthetic" in str(metadata.get("generator","")).lower() or str(metadata.get("sourceType","")).lower()=="synthetic"
+    real_approved=[sample for sample in approved if not is_synthetic(sample)]
+    if a.require_real_world: a.real_world_only=True
+    if a.real_world_only:
+        approved=real_approved
+        real_counts={name:sum(sample.get("split")==name for sample in approved) for name in ("train","validation","test")}
+        minimums={"train":a.min_real_train,"validation":a.min_real_validation,"test":a.min_real_test}
+        if not real_approved: raise ValueError("No approved real-world samples found. Synthetic samples cannot satisfy the real-world training gate.")
+        failures=[f"{name}: {real_counts[name]} < {minimums[name]}" for name in minimums if real_counts[name]<minimums[name]]
+        if failures: raise ValueError("Real-world dataset minimums not met: "+", ".join(failures))
+        groups={}
+        for index,sample in enumerate(approved):
+            group=sample.get("sourceGroupId")
+            if not group: raise ValueError(f"Real-world sample {sample.get('id',index)} is missing sourceGroupId.")
+            previous=groups.setdefault(group,sample.get("split"))
+            if previous!=sample.get("split"): raise ValueError(f"sourceGroupId {group!r} leaks across dataset splits.")
+            license_info=sample.get("license") or {}
+            if license_info.get("permission") not in {"created_by_contributor","explicit_permission","public_domain","approved_license"} or not license_info.get("source"):
+                raise ValueError(f"Real-world sample {sample.get('id',index)} lacks recognized permission/provenance.")
+            if not str(sample.get("annotations",{}).get("reviewer","")).strip():
+                raise ValueError(f"Real-world sample {sample.get('id',index)} has no reviewer record.")
+    splits={name:[sample for sample in approved if sample.get("split")==name] for name in ("train","validation","test")}
     if not splits["train"] or not splits["validation"]: raise ValueError("Need approved segmentation masks in both train and validation.")
+    print("Approved real-world samples:",len(real_approved))
+    print("Approved synthetic samples:",len(approved)-len(real_approved) if not a.real_world_only else len(approved)-len(real_approved))
     print(f"Approved masks — train {len(splits['train'])}, validation {len(splits['validation'])}, test {len(splits['test'])}")
     device=torch.device("cuda" if torch.cuda.is_available() else "cpu"); print("Device:",device)
     train=DataLoader(PairedMaskDataset(root,splits["train"],config,a.size,True),batch_size=a.batch_size,shuffle=True,num_workers=a.workers,pin_memory=device.type=="cuda")
@@ -113,7 +143,7 @@ def main():
             best=metrics["mean_iou"]; torch.save({"state_dict":model.state_dict(),"classes":config["classes"],"input_size":a.size,"base_channels":a.base_channels,"epoch":epoch,"validation":metrics},a.output/"best.pt")
     checkpoint=torch.load(a.output/"best.pt",map_location=device,weights_only=False); model.load_state_dict(checkpoint["state_dict"]); model.eval()
     test_metrics=evaluate(model,DataLoader(PairedMaskDataset(root,splits["test"],config,a.size,False),batch_size=a.batch_size),device,len(config["classes"])) if splits["test"] else None
-    report={"approved_samples":{k:len(v) for k,v in splits.items()},"best_epoch":checkpoint["epoch"],"best_validation":checkpoint["validation"],"test":test_metrics,"history":history,"warning":"Scores are not production evidence without a representative, independently reviewed test set."}
+    report={"approved_samples":{k:len(v) for k,v in splits.items()},"real_world_only":a.real_world_only,"approved_real_world_samples":len(real_approved),"approved_synthetic_samples":len(approved)-len(real_approved) if not a.real_world_only else 0,"best_epoch":checkpoint["epoch"],"best_validation":checkpoint["validation"],"test":test_metrics,"history":history,"warning":"Scores are not production evidence without a representative, independently reviewed test set."}
     (a.output/"metrics.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     dummy=torch.zeros(1,3,a.size,a.size,device=device)
     torch.onnx.export(model,dummy,a.output/"pictale-segmentation.onnx",input_names=["input"],output_names=["logits"],opset_version=17,do_constant_folding=True)
