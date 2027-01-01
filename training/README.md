@@ -1,6 +1,6 @@
 # PICTALE — Colab training pipeline (P3.3)
 
-This is a reproducible semantic-segmentation starter pipeline, not a trained model. Training requires permission-cleared reference images and human-approved segmentation masks.
+This is a reproducible semantic-segmentation starter pipeline, not a trained model. PICTALE includes an original procedural synthetic dataset generator for pipeline smoke tests and synthetic pretraining. Real-world training still requires permission-cleared reference images and human-reviewed masks.
 
 ## Files
 
@@ -9,13 +9,17 @@ This is a reproducible semantic-segmentation starter pipeline, not a trained mod
 - `requirements.txt`: Colab dependencies.
 - `PICTALE_Colab_Training.ipynb`: Google Colab workflow with Google Drive persistence.
 
+## Synthetic dataset generation
+
+The Colab notebook generates 1,000 paired synthetic samples by default using `scripts/generate-synthetic-dataset.py`, validates the manifest, saves a ZIP archive to Google Drive, and can run segmentation training. The generator creates original pixel-art reference images, paired 64×64 skin atlases, and exact semantic masks. It does not scrape community skins. Synthetic annotations are programmatic ground truth, not human-reviewed real-world examples.
+
 ## Annotation tool
 
 Use **Dataset Lab** in PICTALE's top bar to paint masks locally in the browser. Upload the reference image and matching 64×64 skin PNG, choose Classic/Slim, then export. The tool downloads the reference image, skin, grayscale class-ID mask PNG, and sample JSON. Move the three image files to the folders referenced by the JSON and append the JSON object to the manifest `samples` array. The tool intentionally marks exports as `in_progress`; a reviewer must approve the annotation before training.
 
 ## Dataset requirements
 
-Each sample must have an image, paired skin, `annotations.status: approved`, a segmentation mask asset, and a split. Keep source identities in one split using `sourceGroupId`. Class ID 0 is background; IDs must be contiguous from 0. Supported semantic labels: background, foreground, hair, clothing, accessory, skin, face, other.
+Each training sample must have an image, paired skin, `annotations.status: approved`, a segmentation mask asset, and a split. Keep source identities in one split using `sourceGroupId`. Class IDs must be contiguous from 0. The synthetic generator uses background, hair, clothing, accessory, skin, and face. Contributor annotations use the Dataset Lab label contract and must be paired with the matching class configuration.
 
 By default masks are grayscale PNGs whose pixel values equal class IDs. Pixel value `255` means unlabelled/ignored, so annotators do not have to guess hidden or ambiguous regions. If `palette` is configured in classes JSON, masks are interpreted as RGB and exact colors map to class IDs. Other unknown values fail training instead of silently becoming background.
 
