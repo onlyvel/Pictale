@@ -38,7 +38,7 @@ export type ModelSegmentation = {
 const validateManifest = (manifest: OnnxSegmentationManifest) => {
   if (!manifest.id.trim() || !manifest.version.trim()) throw new Error("Model manifest needs an id and version.");
   if (!Number.isInteger(manifest.input.width) || !Number.isInteger(manifest.input.height) || manifest.input.width < 16 || manifest.input.height < 16) throw new Error("Model input dimensions must be integers of at least 16 pixels.");
-  if (!manifest.classes.length || !manifest.classes.some(item => item.label === "foreground")) throw new Error("Model manifest must define at least one foreground class.");
+  if (!manifest.classes.length || !manifest.classes.some(item => ["foreground", "hair", "clothing", "accessory", "skin", "face"].includes(item.label))) throw new Error("Model manifest must define at least one foreground semantic class.");
   if (new Set(manifest.classes.map(item => item.id)).size !== manifest.classes.length) throw new Error("Model class IDs must be unique.");
   if (manifest.classes.some(item => !Number.isInteger(item.id) || item.id < 0)) throw new Error("Model class IDs must be non-negative integers.");
   if (manifest.input.std.some(value => value === 0)) throw new Error("Input standard deviations cannot be zero.");
