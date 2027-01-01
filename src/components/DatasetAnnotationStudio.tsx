@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Download, Eraser, Paintbrush, Undo2, X } from "lucide-react";
 type Label = { id: number; name: string; color: string };
 const LABELS: Label[] = [
@@ -16,7 +16,6 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   const [undoCount,setUndoCount]=useState(0), [sampleId,setSampleId]=useState("character-0001"), [sourceGroupId,setSourceGroupId]=useState("character-group-0001");
   const [split,setSplit]=useState<"train"|"validation"|"test">("train"), [permission,setPermission]=useState("created_by_contributor");
   const [source,setSource]=useState(""), [attribution,setAttribution]=useState("");
-  const selected=useMemo(()=>LABELS.find(label=>label.id===activeLabel)??LABELS[2],[activeLabel]);
   const redraw=()=>{
     const canvas=canvasRef.current,image=imageRef.current,mask=maskRef.current;
     if(!canvas||!image||!mask||!dimensions.width||!dimensions.height)return;
@@ -77,7 +76,7 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
         <div className="dataset-annotation-workspace">
           <input ref={fileRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={event=>loadImage(event.target.files?.[0])}/>
           {!sourceName?<button className="dataset-annotation-empty" onClick={()=>fileRef.current?.click()}><span>Choose character reference</span><small>PNG, JPG, WebP · up to 10 MB</small></button>:<>
-            <div className="dataset-annotation-toolbar"><button className={tool==="brush"?"uv-toggle active":"uv-toggle"} onClick={()=>setTool("brush")}><Paintbrush size={14}/> Brush</button><button className={tool==="eraser"?"uv-toggle active":"uv-toggle"} onClick={()=>setTool("eraser")}><Eraser size={14}/> Eraser</button><button className="uv-toggle" onClick={undo} disabled={!undoCount}><Undo2 size={14}/> Undo</button><label className="dataset-brush-size">Size <input type="range" min="4" max="64" value={brushSize} onChange={event=>setBrushSize(Number(event.target.value)}/> {brushSize}</label></div>
+            <div className="dataset-annotation-toolbar"><button className={tool==="brush"?"uv-toggle active":"uv-toggle"} onClick={()=>setTool("brush")}><Paintbrush size={14}/> Brush</button><button className={tool==="eraser"?"uv-toggle active":"uv-toggle"} onClick={()=>setTool("eraser")}><Eraser size={14}/> Eraser</button><button className="uv-toggle" onClick={undo} disabled={!undoCount}><Undo2 size={14}/> Undo</button><label className="dataset-brush-size">Size <input type="range" min="4" max="64" value={brushSize} onChange={event=>setBrushSize(Number(event.target.value))}/> {brushSize}</label></div>
             <div className="dataset-annotation-canvas-wrap"><canvas ref={canvasRef} width={dimensions.width||1} height={dimensions.height||1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}/></div>
             <span className="dataset-file-meta">{sourceName} · {dimensions.width} × {dimensions.height}</span>
           </>}
