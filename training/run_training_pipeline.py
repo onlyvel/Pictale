@@ -106,17 +106,17 @@ def main() -> int:
 
         if args.profile == "real-world":
             run_stage("real-world readiness gate", command_for(
-                script_dir / "validate_real_world_readiness.py"),
+                script_dir / "validate_real_world_readiness.py",
                 "--manifest", active_manifest, "--output", output / "real-world-readiness.json",
                 "--min-train", args.min_real_train, "--min-validation", args.min_real_validation,
                 "--min-test", args.min_real_test), root, records)
 
         run_stage("dataset quality audit", command_for(
-            Path(__file__).with_name("analyze_dataset_quality.py"),
+            script_dir / "analyze_dataset_quality.py",
             "--manifest", active_manifest, "--classes", classes_path, "--output", quality_report),
             root, records)
         run_stage("dataset intelligence audit", command_for(
-            Path(__file__).with_name("analyze_dataset_intelligence.py"),
+            script_dir / "analyze_dataset_intelligence.py",
             "--manifest", active_manifest, "--classes", classes_path,
             "--min-approved", 1, "--output", intelligence_report), root, records)
 
@@ -130,18 +130,18 @@ def main() -> int:
                            "--min-real-validation", args.min_real_validation,
                            "--min-real-test", args.min_real_test]
         run_stage("model training and ONNX export",
-                  command_for(Path(__file__).with_name("train_segmentation.py"), *train_args),
+                  command_for(script_dir / "train_segmentation.py", *train_args),
                   root, records)
         run_stage("ONNX bundle validation", command_for(
-            Path(__file__).with_name("validate_model_bundle.py"),
+            script_dir / "validate_model_bundle.py",
             "--model", model_path, "--manifest", runtime_manifest), root, records)
         run_stage("held-out test evaluation", command_for(
-            Path(__file__).with_name("evaluate_onnx.py"),
+            script_dir / "evaluate_onnx.py",
             "--model", model_path, "--model-manifest", runtime_manifest,
             "--dataset-manifest", active_manifest, "--classes", classes_path,
             "--split", "test", "--output", evaluation_report), root, records)
         run_stage("release packaging", command_for(
-            Path(__file__).with_name("package_model.py"),
+            script_dir / "package_model.py",
             "--model", model_path, "--manifest", runtime_manifest,
             "--dataset-summary", quality_report, "--data-profile", args.profile,
             "--output", release_path), root, records)
