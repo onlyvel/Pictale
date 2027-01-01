@@ -329,7 +329,8 @@ Pictale/
 │   │   ├── skinSymmetry.ts   # UV-aware bilateral mirror mapping
 │   │   ├── skinTools.ts      # Brush stamping and shape rasterization
 │   │   ├── imageToSkin.ts    # Procedural image-to-UV generation pipeline
-│   │   ├── imageToSkinAnalysis.ts # Local silhouette and semantic-hint diagnostics
+│   │   ├── imageToSkinAnalysis.ts # Character diagnostics and segmentation masks
+│   │   ├── imageToSkinSegmentation.ts # Local foreground, hair, clothing and accessory candidate masks
 │   │   └── skinPresets.ts    # Reusable skin palette and shading presets
 │   ├── App.tsx              # Editor workspace and interactions
 │   ├── main.tsx             # React application entry
@@ -343,7 +344,7 @@ Pictale/
 └── README.md
 ```
 
-This is the current foundation layout. The Image-to-Skin studio now includes local silhouette/color-region diagnostics and per-part inclusion controls. These are heuristic assists, not a trained semantic AI model: hair, clothing, and accessories are not reliably segmented, and seam correction still requires stronger UV-aware validation. The next stage is integrating a real segmentation model and replacing heuristic hints with model-backed masks.
+This is the current foundation layout. The Image-to-Skin studio now computes local foreground, hair-candidate, clothing-region, and accessory-candidate masks; uses the estimated character bounds during UV sampling; anchors outer-layer details to those masks; supports selected-part regeneration; and extrudes edge colors into unused UV gutter pixels. These masks are deterministic heuristic segmentation, not a trained semantic AI model. They do not reliably understand arbitrary poses, overlapping characters, complex backgrounds, or true accessory boundaries. UV gutter extrusion reduces filtered edge bleed but is not full 3D seam correspondence. A learned segmentation model and landmark-driven UV reconstruction remain future work.
 
 ---
 
