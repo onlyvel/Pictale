@@ -138,3 +138,12 @@ P3.3 training must wait until a legally usable model/checkpoint strategy and a s
 ## P3.8 — Dataset quality analysis
 
 `training/analyze_dataset_quality.py` reports approved sample counts per split, per-class pixel distribution, missing/rare classes, ignored-pixel ratios, and reference/mask dimension mismatches. It checks file readability and class IDs but cannot establish semantic annotation correctness. Run it before retraining with the exact class configuration used by the dataset.
+
+
+## P3.8 — Dataset quality validation
+
+The synthetic dataset quality report completed with 1,000 approved segmentation samples: 800 train, 100 validation, and 100 test; zero warnings and zero errors. This confirms file and annotation-structure checks for the generated dataset, not semantic correctness on real photographs.
+
+## P3.9 — ONNX bundle validation
+
+`training/validate_model_bundle.py` checks that an exported ONNX file and its runtime manifest agree on tensor names, input dimensions, class order, output layout, and channel count. It also performs a CPU smoke inference and rejects non-finite output. This is a structural/runtime check, not an accuracy benchmark. Run it against the files in the Colab training-artifacts directory before importing them into PICTALE.
