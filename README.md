@@ -177,6 +177,25 @@ Pictale is in its foundation stage. The core editor, skin-aware layer controls, 
 | Character preview | Available | Live skinview3d renderer using the edited texture |
 | Local project persistence | Available | Autosaves texture, selected color, and model setting in browser localStorage; no cloud sync |
 
+### P2 — Advanced Skin Intelligence
+
+The current P2 implementation adds working, deterministic tools to the editor:
+
+| Capability | Implementation | Limitations |
+| --- | --- | --- |
+| Surface-aware shading | Uses UV face orientation and a directional light vector to shade texture pixels | 2D UV-face approximation; not a geometry-normal bake |
+| Normal-aware lighting | Face-direction diffuse shading is available as a texture operation | Does not calculate per-pixel 3D surface normals |
+| Color harmony | Analogous, complementary, and triadic palette generation | Rule-based color theory |
+| Smart color suggestions | Derives a suggested harmony from dominant colors in the current skin | Suggestions are deterministic, not ML predictions |
+| Automatic skin cleanup | Removes isolated single pixels from mapped UV faces | Review the result; intentional single-pixel details can also be removed |
+| Texture consistency | Maps visible colors to the nearest active palette/custom swatch | Palette quantization can simplify deliberate color variation |
+| Custom preset editor | Save, apply, and delete local palette + shading presets | Stored in browser localStorage on this device |
+| Custom lighting profiles | Save and reuse named ambient/key-light combinations | Local-only; no cloud sync |
+| Skin quality analyzer | Reports UV coverage, stray pixels, isolated pixels, color count, warnings, and heuristic score | Score is diagnostic guidance, not artistic judgement or a compatibility guarantee |
+| Preview environment | Studio, Dark, and Warm renderer backgrounds | Viewing-only; does not modify exported texture |
+
+The P2 tools are undoable when they modify texture pixels. Custom presets and lighting profiles are persisted locally. The 3D preview environment affects only the renderer background.
+
 ### What “done” means here
 
 A control appearing in the interface does not mean its underlying system is complete. Pictale tracks UI scaffolding separately from functional editor, rendering, and generation capabilities to keep development status transparent.
