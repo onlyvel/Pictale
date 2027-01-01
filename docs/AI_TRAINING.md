@@ -100,6 +100,14 @@ The validator checks required metadata, unique sample IDs, allowed splits and pe
 
 The example manifest intentionally references placeholder files. Copy it to `dataset/manifest.json` and replace the sample with real, permission-cleared files before running validation.
 
+## P3.3 — Colab training pipeline
+
+A PyTorch U-Net segmentation training starter is available in `training/`. It reads only samples with `annotations.status: approved` and a segmentation mask, supports grayscale class-ID masks or an explicit RGB palette, trains with a validation split, reports foreground macro IoU/Dice and per-class IoU, evaluates the held-out test split when supplied, saves the best checkpoint, and exports ONNX plus a matching browser runtime manifest.
+
+Open `training/PICTALE_Colab_Training.ipynb` in Google Colab, mount Google Drive, and configure the dataset ZIP path. Store output artifacts on Drive so checkpoints and metrics survive Colab session resets. The default notebook settings are starting points, not guaranteed optimal settings; reduce batch size if GPU memory is limited.
+
+The pipeline currently trains semantic segmentation only. It does not yet train the image-to-64×64-skin transformation. No actual training has been run because the repository has no approved dataset or masks. See `training/README.md` for the data contract and run instructions.
+
 ## Phase completion status
 
 | Workstream | Status |
@@ -110,6 +118,7 @@ The example manifest intentionally references placeholder files. Copy it to `dat
 | Vetted pretrained checkpoint | Not bundled; licensing/model evaluation remains |
 | Dataset schema and example manifest | Implemented |
 | Dataset validation script | Implemented |
+| PyTorch/Colab segmentation training pipeline | Implemented; not executed |
 | Actual curated dataset | Not populated |
 | Human-reviewed annotations | Not populated |
 
