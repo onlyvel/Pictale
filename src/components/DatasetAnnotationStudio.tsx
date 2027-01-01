@@ -24,7 +24,8 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
     context.clearRect(0,0,width,height); context.drawImage(image,0,0,width,height);
     const overlay=context.createImageData(width,height);
     for(let i=0;i<mask.length;i++){
-      if(mask[i]===255)continue;\n      const hex=(LABELS[mask[i]]??LABELS[0]).color.slice(1),p=i*4;
+      if(mask[i]===255)continue;
+      const hex=(LABELS[mask[i]]??LABELS[0]).color.slice(1),p=i*4;
       overlay.data[p]=parseInt(hex.slice(0,2),16); overlay.data[p+1]=parseInt(hex.slice(2,4),16); overlay.data[p+2]=parseInt(hex.slice(4,6),16);
       overlay.data[p+3]=mask[i]===0?0:112;
     }
@@ -51,20 +52,29 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
   const onPointerMove=(event:PointerEvent<HTMLCanvasElement>)=>{if(drawingRef.current)stamp(event);};
   const onPointerUp=()=>{drawingRef.current=false;changedRef.current=false;};
   const undo=()=>{const previous=historyRef.current.pop();if(!previous)return;maskRef.current=previous;setUndoCount(historyRef.current.length);redraw();};
-  const loadSkin=(file?:File)=>{\n    if(!file||file.type!=="image/png"||file.size>2*1024*1024)return;\n    const url=URL.createObjectURL(file),image=new Image();\n    image.onload=()=>{const valid=image.naturalWidth===64&&image.naturalHeight===64;setSkinFile(valid?file:null);URL.revokeObjectURL(url);};\n    image.onerror=()=>{setSkinFile(null);URL.revokeObjectURL(url);};image.src=url;\n  };\n  const exportMask=()=>{
+  const loadSkin=(file?:File)=>{
+    if(!file||file.type!=="image/png"||file.size>2*1024*1024)return;
+    const url=URL.createObjectURL(file),image=new Image();
+    image.onload=()=>{const valid=image.naturalWidth===64&&image.naturalHeight===64;setSkinFile(valid?file:null);URL.revokeObjectURL(url);};
+    image.onerror=()=>{setSkinFile(null);URL.revokeObjectURL(url);};image.src=url;
+  };
+  const exportMask=()=>{
     const width=dimensions.width,height=dimensions.height,mask=maskRef.current;if(!mask||!width||!height||!sourceFile||!skinFile)return;
     const output=document.createElement("canvas");output.width=width;output.height=height;const context=output.getContext("2d");if(!context)return;
     const pixels=context.createImageData(width,height);
     for(let i=0;i<mask.length;i++){const p=i*4,v=mask[i];pixels.data[p]=v;pixels.data[p+1]=v;pixels.data[p+2]=v;pixels.data[p+3]=255;}
     context.putImageData(pixels,0,0);
-    const download=(blob:Blob,name:string)=>{const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};\n    output.toBlob(blob=>{if(blob)download(blob,"mask-"+sampleId+".png");},"image/png");\n    download(sourceFile,"reference-"+sampleId+(sourceFile.type==="image/webp"?".webp":sourceFile.type==="image/jpeg"?".jpg":".png"));\n    download(skinFile,"skin-"+sampleId+".png");
+    const download=(blob:Blob,name:string)=>{const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
+    output.toBlob(blob=>{if(blob)download(blob,"mask-"+sampleId+".png");},"image/png");
+    download(sourceFile,"reference-"+sampleId+(sourceFile.type==="image/webp"?".webp":sourceFile.type==="image/jpeg"?".jpg":".png"));
+    download(skinFile,"skin-"+sampleId+".png");
     const record={
       id:sampleId.trim(),sourceGroupId:sourceGroupId.trim(),
-      image:{path:"images/"+sourceName,mimeType:sourceName.toLowerCase().endsWith(".webp")?"image/webp":sourceName.toLowerCase().endsWith(".jpg")||sourceName.toLowerCase().endsWith(".jpeg")?"image/jpeg":"image/png",width,height},
-      skin:{path:"skins/"+sampleId.trim()+".png",mimeType:"image/png",width:64,height:64},
-      model:"Classic",split,
+      image:{path:"images/reference-"+sampleId+(sourceFile?.type==="image/webp"?".webp":sourceFile?.type==="image/jpeg"?".jpg":".png"),mimeType:sourceFile?.type??"image/png",width,height},
+      skin:{path:"skins/skin-"+sampleId.trim()+".png",mimeType:"image/png",width:64,height:64},
+      model,split,
       license:{name:permission,source:source.trim()||"ADD_SOURCE_DETAILS",permission,attribution:attribution.trim()||"ADD_ATTRIBUTION_IF_REQUIRED"},
-      annotations:{status:"in_progress",segmentation:{path:"masks/mask-"+sampleId.trim()+".png",mimeType:"image/png",width,height},regions:[],notes:"Mask class IDs are grayscale pixel values: 0 background, 1 foreground, 2 hair, 3 clothing, 4 accessory, 5 skin, 6 face."}
+      annotations:{status:"in_progress",segmentation:{path:"masks/mask-"+sampleId.trim()+".png",mimeType:"image/png",width,height},regions:[],notes:"Mask class IDs: 0 background, 1 foreground, 2 hair, 3 clothing, 4 accessory, 5 skin, 6 face, 255 unlabelled."}
     };
     const json=new Blob([JSON.stringify(record,null,2)],{type:"application/json"}),jsonUrl=URL.createObjectURL(json),jsonLink=document.createElement("a");
     jsonLink.href=jsonUrl;jsonLink.download="sample-"+sampleId+".json";jsonLink.click();setTimeout(()=>URL.revokeObjectURL(jsonUrl),1000);
@@ -83,7 +93,10 @@ export default function DatasetAnnotationStudio({ onClose }: Props) {
         </div>
         <aside className="dataset-annotation-controls">
           <div className="dataset-label-list"><strong>Semantic labels</strong>{LABELS.map(label=><button key={label.id} className={activeLabel===label.id?"dataset-label active":"dataset-label"} onClick={()=>{setActiveLabel(label.id);setTool(label.id===0?"eraser":"brush");}}><i style={{background:label.color}}/><span>{label.name}</span><small>ID {label.id}</small></button>)}</div>
-          <div className="dataset-meta-fields"><strong>Sample metadata</strong>\n            <label>Paired 64×64 skin (PNG)<input ref={skinRef} type="file" accept="image/png" onChange={event=>loadSkin(event.target.files?.[0])}/></label>\n            <small className="dataset-skin-status">{skinFile?"Paired skin ready · 64 × 64":"Required: upload the matching Minecraft skin PNG."}</small>\n            <label>Skin model<select value={model} onChange={event=>setModel(event.target.value as "Classic"|"Slim")}><option value="Classic">Classic</option><option value="Slim">Slim</option></select></label>
+          <div className="dataset-meta-fields"><strong>Sample metadata</strong>
+            <label>Paired 64×64 skin (PNG)<input ref={skinRef} type="file" accept="image/png" onChange={event=>loadSkin(event.target.files?.[0])}/></label>
+            <small className="dataset-skin-status">{skinFile?"Paired skin ready · 64 × 64":"Required: upload the matching Minecraft skin PNG."}</small>
+            <label>Skin model<select value={model} onChange={event=>setModel(event.target.value as "Classic"|"Slim")}><option value="Classic">Classic</option><option value="Slim">Slim</option></select></label>
             <label>Sample ID<input value={sampleId} onChange={event=>setSampleId(event.target.value.replace(/[^a-zA-Z0-9._-]/g,"-"))}/></label>
             <label>Source group ID<input value={sourceGroupId} onChange={event=>setSourceGroupId(event.target.value.replace(/[^a-zA-Z0-9._-]/g,"-"))}/></label>
             <label>Split<select value={split} onChange={event=>setSplit(event.target.value as typeof split)}><option value="train">Train</option><option value="validation">Validation</option><option value="test">Test</option></select></label>
