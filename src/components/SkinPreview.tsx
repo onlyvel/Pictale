@@ -102,7 +102,8 @@ export default function SkinPreview({ pixels, model, environment, materialProfil
         PARTS.forEach(({ key }) => {
           const part = viewer.playerObject.skin[key];
           [part.innerLayer, part.outerLayer].forEach(layer => {
-            const mesh = layer as unknown as Mesh;\n            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            const mesh = layer as unknown as Mesh;
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
             materials.forEach(material => {
               material.opacity = materialSettings.opacity;
               material.transparent = materialSettings.transparent;
