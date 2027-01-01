@@ -79,6 +79,10 @@ Recommended initial split target after enough approved samples exist:
 
 These are targets, not minimum dataset requirements. Keep the test split untouched during model iteration.
 
+### Annotation workflow
+
+PICTALE now includes a local browser annotator under **Dataset Lab** in the editor header. It exports a grayscale class-ID mask and a sample JSON record. Copy the original reference image, exported mask, and paired skin into the dataset folders, then append the record to the manifest's `samples` array. The exported annotation status is `in_progress` by design. A human reviewer must inspect it, set status to `approved`, and add the reviewer before the training script will consume it. The annotator is manual; it does not generate labels automatically.
+
 ### Annotation rules
 
 - Use normalized coordinates from 0 to 1 for region boxes.
@@ -118,8 +122,9 @@ The pipeline currently trains semantic segmentation only. It does not yet train 
 | Vetted pretrained checkpoint | Not bundled; licensing/model evaluation remains |
 | Dataset schema and example manifest | Implemented |
 | Dataset validation script | Implemented |
+| Local browser mask annotator and sample export | Implemented; manual annotations still required |
 | PyTorch/Colab segmentation training pipeline | Implemented; not executed |
 | Actual curated dataset | Not populated |
 | Human-reviewed annotations | Not populated |
 
-P3.3 training must wait until a legally usable model/checkpoint strategy and a sufficiently curated dataset are selected.
+P3.3 training must wait until a legally usable model/checkpoint strategy and a sufficiently curated dataset are selected. The next practical user action is to collect permission-cleared samples and create reviewed masks in Dataset Lab.
