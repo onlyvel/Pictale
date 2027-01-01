@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "contributions": [
+    {
+      "contributionId": "contrib-example-001",
+      "contributorId": "contributor-anon-001",
+      "sourceGroupId": "character-group-example-001",
+      "assetIds": ["sample-example-001"],
+      "permission": {
+        "basis": "created_by_contributor",
+        "trainingAllowed": true,
+        "evaluationAllowed": true,
+        "commercialUseAllowed": false,
+        "redistributionAllowed": false,
+        "sourceDescription": "Original fictional character artwork created for this example.",
+        "evidenceRef": "private-evidence-ref-001"
+      },
+      "attestation": {
+        "rightsConfirmed": true,
+        "noPersonalData": true,
+        "trainingScopeAccepted": true
+      },
+      "reviewStatus": "pending",
+      "notes": "Template record only; replace with a real permission-cleared contribution."
+    }
+  ]
+}
