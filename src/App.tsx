@@ -6,6 +6,7 @@ import {
   Minus, Square, Circle
 } from "lucide-react";
 import SkinPreview from "./components/SkinPreview";
+import ImageToSkinStudio from "./components/ImageToSkinStudio";
 import { getSkinUvFaceAt, getSkinUvFaces, SKIN_FACES, SKIN_PARTS, type SkinFace, type SkinPart } from "./lib/skinUv";
 import { validateSkin, type SkinValidationResult } from "./lib/skinValidation";
 import { convertLegacySkinData, isSupportedSkinDimensions } from "./lib/skinImport";
@@ -71,6 +72,7 @@ export default function App() {
   const [activeStyle, setActiveStyle] = useState<ShadingStyle>("Overshading");
   const [shadingStrength, setShadingStrength] = useState(72);
   const [validation, setValidation] = useState<SkinValidationResult | null>(null);
+  const [showImageToSkin, setShowImageToSkin] = useState(false);
   const [selection, setSelection] = useState<SelectionRect | null>(null);
   const [clipboard, setClipboard] = useState<PixelClipboard | null>(null);
   const [mirrorPainting, setMirrorPainting] = useState(false);
@@ -508,12 +510,14 @@ export default function App() {
         <nav className="main-nav"><button className="nav-link active">Editor</button><button className="nav-link" disabled>Gallery</button><button className="nav-link" disabled>Styles</button></nav>
         <div className="top-actions">
           <span className="save-state"><span className="status-dot" /> Local project</span>
+          <button className="button secondary image-to-skin-trigger" onClick={() => setShowImageToSkin(true)}><Sparkles size={16}/> Image to Skin</button>
           <button className="button secondary" onClick={() => importRef.current?.click()}><ImagePlus size={16}/> Import image</button>
           <input ref={importRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={importTexture} aria-label="Import texture image"/>
           <button className="button secondary" onClick={saveProject}><Save size={16}/> Save</button>
           <button className="button primary" onClick={exportPng}><Download size={16}/> Export PNG</button>
         </div>
       </header>
+      {showImageToSkin && <ImageToSkinStudio onClose={() => setShowImageToSkin(false)} onApply={(nextPixels, nextModel) => { commitPixels(nextPixels); setModel(nextModel); setValidation(null); setShowImageToSkin(false); setNotice("Image-to-Skin texture applied · " + nextModel); }} />}
       <section className="workspace">
         <aside className="tool-rail panel">
           <div className="rail-group">{tools.map(({ id, icon: Icon, label }) => <button key={id} className={tool === id ? "tool-button selected" : "tool-button"} title={label} aria-label={label} onClick={() => setTool(id)}><Icon size={19}/></button>)}</div>
