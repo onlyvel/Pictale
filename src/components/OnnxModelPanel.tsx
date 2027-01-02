@@ -92,7 +92,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
       ];
       const parts = (["Head", "Body", "Right arm", "Left arm", "Right leg", "Left leg"] as SkinPart[]).map(part => ({ part, confidence: base }));
       setDiagnostics(result.diagnostics);
-      setActiveModel({ id: result.model.id, version: result.model.version });
+      setActiveModel({ id: result.model.id, version: result.model.version });\n      setActiveBackend(result.backend);
       onAnalysis({
         bounds: { left, top, right, bottom },
         detections,
