@@ -95,6 +95,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
       setDiagnostics(result.diagnostics);
       setActiveModel({ id: result.model.id, version: result.model.version });
       setActiveBackend(result.backend);
+      setActiveBackend(result.backend);
       onAnalysis({
         bounds: { left, top, right, bottom },
         detections,
