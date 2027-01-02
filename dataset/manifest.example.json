@@ -1,0 +1,26 @@
+{
+  "dataset": "pictale-skin-pairs",
+  "version": "0.1.0",
+  "description": "Paired character references and Minecraft skin textures with reviewed annotations.",
+  "samples": [
+    {
+      "id": "sample-0001",
+      "sourceGroupId": "contributor-character-0001",
+      "image": { "path": "images/sample-0001.png", "mimeType": "image/png", "width": 512, "height": 512 },
+      "skin": { "path": "skins/sample-0001.png", "mimeType": "image/png", "width": 64, "height": 64 },
+      "model": "Classic",
+      "split": "train",
+      "license": {
+        "name": "Contributor-created",
+        "source": "Contributor submission",
+        "permission": "created_by_contributor",
+        "attribution": "Contributor name or approved pseudonym"
+      },
+      "annotations": {
+        "status": "unannotated",
+        "regions": [],
+        "notes": "Replace this sample with a real, permission-cleared contribution."
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+name: Generate PICTALE Dataset
+
+on:
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: Number of synthetic samples to generate
+        required: true
+        default: "1000"
+        type: string
+      seed:
+        description: Reproducible generation seed
+        required: true
+        default: "20270101"
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feature/foundation
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install generator dependency
+        run: python -m pip install --quiet Pillow
+      - name: Generate dataset
+        env:
+          SAMPLE_COUNT: ${{ inputs.samples }}
+          DATASET_SEED: ${{ inputs.seed }}
+        run: |
+          python scripts/generate-synthetic-dataset.py --output /tmp/pictale-dataset --samples "$SAMPLE_COUNT" --seed "$DATASET_SEED"
+      - name: Validate generated dataset
+        run: node scripts/validate-dataset.mjs /tmp/pictale-dataset/manifest.json
+      - name: Create archive
+        run: |
+          cd /tmp
+          zip -qr pictale-synthetic-dataset.zip pictale-dataset
+          sha256sum pictale-synthetic-dataset.zip
+      - name: Upload dataset artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictale-synthetic-dataset-${{ inputs.samples }}-samples
+          path: /tmp/pictale-synthetic-dataset.zip
+          if-no-files-found: error
+          retention-days: 14

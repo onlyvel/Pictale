@@ -1,0 +1,33 @@
+{
+  "classes": [
+    {
+      "id": 0,
+      "label": "background"
+    },
+    {
+      "id": 1,
+      "label": "foreground"
+    },
+    {
+      "id": 2,
+      "label": "hair"
+    },
+    {
+      "id": 3,
+      "label": "clothing"
+    },
+    {
+      "id": 4,
+      "label": "accessory"
+    },
+    {
+      "id": 5,
+      "label": "skin"
+    },
+    {
+      "id": 6,
+      "label": "face"
+    }
+  ],
+  "palette": []
+}

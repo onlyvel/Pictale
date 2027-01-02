@@ -1,0 +1,80 @@
+name: Pictale CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate training source and notebook JSON
+        run: |
+          python -m pip install --quiet numpy onnx onnxruntime Pillow
+          python -m py_compile training/train_segmentation.py training/evaluate_onnx.py training/analyze_dataset_quality.py training/validate_model_bundle.py training/package_model.py training/validate_real_world_readiness.py training/test_real_world_readiness.py training/validate_dataset_annotations.py training/test_dataset_annotations.py training/audit_dataset_splits.py training/test_audit_dataset_splits.py training/summarize_real_world_acceptance.py training/test_summarize_real_world_acceptance.py training/benchmark_models.py training/analyze_dataset_intelligence.py training/run_training_pipeline.py training/compare_generalization.py training/test_compare_generalization.py training/profile_onnx_inference.py training/quantize_onnx_model.py training/phase3_release_gate.py training/test_phase3_release_gate.py training/model_registry.py training/test_model_registry.py training/ai_monitoring_dashboard.py training/test_ai_monitoring_dashboard.py training/test_phase3_integration.py training/install_web_model.py training/test_install_web_model.py training/validate_browser_inference_report.py training/test_validate_browser_inference_report.py training/benchmark_browser_inference.py training/test_benchmark_browser_inference.py training/package_browser_qa_evidence.py training/test_package_browser_qa_evidence.py training/accept_browser_qa_evidence.py training/test_accept_browser_qa_evidence.py scripts/generate-synthetic-dataset.py
+          python -m json.tool training/classes.example.json > /dev/null
+          python -m json.tool dataset/annotation-review.example.json > /dev/null
+          python -m json.tool dataset/contribution-intake.example.json > /dev/null
+          python -m json.tool training/PICTALE_Colab_Training.ipynb > /dev/null
+          python -m json.tool training/PICTALE_RealWorld_Training.ipynb > /dev/null
+          python -m json.tool training/classes.real-world.example.json > /dev/null
+          python training/run_training_pipeline.py --help > /dev/null
+          python training/package_model.py --help > /dev/null
+          python training/compare_generalization.py --help > /dev/null
+          python training/profile_onnx_inference.py --help > /dev/null
+          python training/quantize_onnx_model.py --help > /dev/null
+          python training/phase3_release_gate.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_phase3_release_gate.py' -v
+          python -m unittest discover -s training -p 'test_real_world_readiness.py' -v
+          python -m unittest discover -s training -p 'test_dataset_annotations.py' -v
+          python -m unittest discover -s training -p 'test_audit_dataset_splits.py' -v
+          python -m unittest discover -s training -p 'test_summarize_real_world_acceptance.py' -v
+          python training/validate_dataset_annotations.py --help > /dev/null
+          python training/audit_dataset_splits.py --help > /dev/null
+          python training/summarize_real_world_acceptance.py --help > /dev/null
+          python training/model_registry.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_model_registry.py' -v
+          python training/install_web_model.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_install_web_model.py' -v
+          python training/validate_browser_inference_report.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_validate_browser_inference_report.py' -v
+          python training/benchmark_browser_inference.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_benchmark_browser_inference.py' -v
+          python training/package_browser_qa_evidence.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_package_browser_qa_evidence.py' -v
+          python training/accept_browser_qa_evidence.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_accept_browser_qa_evidence.py' -v
+          python -m py_compile training/accept_browser_qa_evidence.py training/test_accept_browser_qa_evidence.py
+          python training/accept_browser_qa_evidence.py --help > /dev/null
+          python training/ai_monitoring_dashboard.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_ai_monitoring_dashboard.py' -v
+          python -m unittest discover -s training -p 'test_phase3_integration.py' -v
+          python -m unittest discover -s training -p 'test_compare_generalization.py' -v
+      - name: Validate dataset ingestion and review scripts
+        run: |
+          node --check scripts/import-annotation-bundles.mjs
+          node --check scripts/apply-annotation-reviews.mjs
+          node scripts/test-annotation-review.mjs
+      - name: Synthetic dataset generation smoke test
+        run: |
+          python -m pip install --quiet Pillow
+          python scripts/generate-synthetic-dataset.py --output /tmp/pictale-synthetic --samples 30 --seed 42
+          node scripts/validate-dataset.mjs /tmp/pictale-synthetic/manifest.json
+          node scripts/validate-contribution-intake.mjs dataset/contribution-intake.example.json
+          python training/analyze_dataset_intelligence.py --manifest /tmp/pictale-synthetic/manifest.json --classes /tmp/pictale-synthetic/classes.json --min-approved 1 --output /tmp/pictale-intelligence.json
+      - name: Install dependencies
+        run: npm install
+      - name: Typecheck and build
+        run: npm run build
