@@ -101,7 +101,7 @@ const decodeOutput = (data: ArrayLike<number>, dims: readonly number[], manifest
   const outputWidth = manifest.output.layout === "NCHW" ? dims[3] : dims[2];
   const outputHeight = manifest.output.layout === "NCHW" ? dims[2] : dims[1];
   const classCount = manifest.output.layout === "NCHW" ? dims[1] : dims[3];
-  if (dims.length !== 4 || dims[0] !== 1 || !Number.isInteger(outputWidth) || !Number.isInteger(outputHeight) || !Number.isInteger(classCount) || outputWidth < 1 || outputHeight < 1 || outputWidth > 2048 || outputHeight > 2048 || classCount < 1) {
+  if (dims.length !== 4 || dims[0] !== 1 || typeof outputWidth !== "number" || typeof outputHeight !== "number" || typeof classCount !== "number" || !Number.isInteger(outputWidth) || !Number.isInteger(outputHeight) || !Number.isInteger(classCount) || outputWidth < 1 || outputHeight < 1 || outputWidth > 2048 || outputHeight > 2048 || classCount < 1) {
     throw new Error("Unsupported model output. Expected a batch-1 4D segmentation tensor.");
   }
   const expectedValues = manifest.output.kind === "class-map" ? outputWidth * outputHeight : outputWidth * outputHeight * classCount;
