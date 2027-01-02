@@ -268,3 +268,14 @@ python training/package_browser_qa_evidence.py validate artifacts/pictale-browse
 ```
 
 The package contains reports, benchmark, and an evidence manifest with SHA-256 hashes. Validation rejects altered, missing, unsafe, or unmanifested files. It does not prove model accuracy or physical-device provenance; actual browser reports must be collected from target devices and reviewed by a person. See [P4.6 evidence documentation](../docs/P4_6_BROWSER_QA_EVIDENCE.md).
+
+
+## Browser QA acceptance gate (P4.7)
+
+After packaging P4.6 evidence, apply the fail-closed acceptance policy:
+
+```bash
+python training/accept_browser_qa_evidence.py artifacts/pictale-browser-qa-evidence.zip
+```
+
+Default policy requires at least five repeated runs per group, inference P95 <= 1500 ms, total P95 <= 2500 ms, and rejects headless browser user agents. Passing proves only report consistency and runtime thresholds, not model accuracy or physical-device provenance. See [P4.7 acceptance documentation](../docs/P4_7_BROWSER_QA_ACCEPTANCE_GATE.md).
