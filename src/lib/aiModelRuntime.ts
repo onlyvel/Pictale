@@ -121,6 +121,7 @@ const decodeOutput = (data: ArrayLike<number>, dims: readonly number[], manifest
           : pixel * classCount + classId;
       const value = Number(data[index] ?? 0);
       if (manifest.output.kind === "class-map") {
+        if (Math.abs(value - Math.round(value)) > 1e-4) throw new Error(`Class-map output contains a non-integer class ID at pixel ${pixel}.`);
         bestClass = Math.round(value);
         if (!manifest.classes.some(item => item.id === bestClass)) throw new Error(`Model returned unknown class ID ${bestClass}.`);
         bestValue = 1;
@@ -159,6 +160,7 @@ export async function runOnnxSegmentation(
 ): Promise<ModelSegmentation> {
   const totalStarted = performance.now();
   validateManifest(manifest);
+  if (!Number.isInteger(image.width) || !Number.isInteger(image.height) || image.width < 1 || image.height < 1 || image.data.length !== image.width * image.height * 4) throw new Error("Source image data dimensions are invalid.");
   if (modelFile.size === 0 || modelFile.size > 250 * 1024 * 1024) throw new Error("Model file must be between 1 byte and 250 MB.");
   const hardwareThreads = typeof navigator !== "undefined" ? Math.max(1, navigator.hardwareConcurrency || 2) : 2;
   const wasmThreads = provider === "wasm" ? (typeof crossOriginIsolated !== "undefined" && crossOriginIsolated ? Math.max(1, Math.min(4, Math.floor(hardwareThreads / 2))) : 1) : null;
