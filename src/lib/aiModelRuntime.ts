@@ -168,7 +168,7 @@ export async function runOnnxSegmentation(
   if (wasmThreads !== null) ort.env.wasm.numThreads = wasmThreads;
   const sessionStarted = performance.now();
   const session = await ort.InferenceSession.create(await modelFile.arrayBuffer(), {
-    executionProviders: provider === "webgpu" ? ["webgpu", "wasm"] : ["wasm"],
+    executionProviders: provider === "webgpu" ? ["webgpu"] : ["wasm"],
   });
   const sessionCreationMs = performance.now() - sessionStarted;
   try {
