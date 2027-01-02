@@ -4,14 +4,14 @@ from benchmark_browser_inference import benchmark
 
 
 def report(backend="wasm", agent="Android Chrome", cores=8, inference=100, total=180,
-           model_id="pictale-demo", version="1.0"):
+           model_id="pictale-demo", version="1.0", width=2, height=2):
     return {
         "schemaVersion": 1,
         "generatedAt": "2027-01-02T02:00:00.000Z",
         "model": {"id": model_id, "version": version},
         "backend": backend,
         "browser": {"userAgent": agent, "hardwareConcurrency": cores, "crossOriginIsolated": True},
-        "sourceImage": {"width": 2, "height": 2},
+        "sourceImage": {"width": width, "height": height},
         "diagnostics": {
             "confidenceKind": "softmax", "meanConfidence": 0.9, "lowConfidenceFraction": 0.1,
             "classPixelCounts": {"background": 2, "hair": 1, "clothing": 1},
@@ -48,6 +48,13 @@ class BrowserBenchmarkTests(unittest.TestCase):
         runs += [(f"other{i}", report(agent="Other browser")) for i in range(5)]
         result = benchmark(runs, 5, 1500, 2500)
         self.assertEqual(result["group_count"], 3)
+
+    def test_separates_source_dimensions(self):
+        runs = [(f"small{i}", report(width=2, height=2)) for i in range(5)]
+        runs += [(f"large{i}", report(width=4, height=4)) for i in range(5)]
+        result = benchmark(runs, 5, 1500, 2500)
+        self.assertEqual(result["group_count"], 2)
+        self.assertEqual({(g["source_image"]["width"], g["source_image"]["height"]) for g in result["groups"]}, {(2, 2), (4, 4)})
 
     def test_rejects_zero_min_runs(self):
         with self.assertRaisesRegex(ValueError, "min_runs"):
