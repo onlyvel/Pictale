@@ -46,6 +46,7 @@
           }
         },
         "reviewer": { "type": "string" },
+        "annotator": { "type": "string", "description": "Contributor or annotator identity label; reviewer must be a different person when supplied." },
         "notes": { "type": "string" }
       }
     },
