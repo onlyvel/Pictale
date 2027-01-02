@@ -49,6 +49,8 @@ jobs:
           python -m unittest discover -s training -p 'test_package_browser_qa_evidence.py' -v
           python training/accept_browser_qa_evidence.py --help > /dev/null
           python -m unittest discover -s training -p 'test_accept_browser_qa_evidence.py' -v
+          python -m py_compile training/accept_browser_qa_evidence.py training/test_accept_browser_qa_evidence.py
+          python training/accept_browser_qa_evidence.py --help > /dev/null
           python training/ai_monitoring_dashboard.py --help > /dev/null
           python -m unittest discover -s training -p 'test_ai_monitoring_dashboard.py' -v
           python -m unittest discover -s training -p 'test_phase3_integration.py' -v
