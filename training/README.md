@@ -223,3 +223,29 @@ The browser runtime uses a conservative adaptive WASM thread count, enables mult
 ## Compression and release gates (P3.28–P3.29)
 
 Dynamic INT8 quantization is available through `training/quantize_onnx_model.py`. Compare FP32 and INT8 on the same held-out split with `training/benchmark_models.py`; a random-input parity smoke test alone is not sufficient. See [compression benchmark](../docs/P3_28_MODEL_COMPRESSION_BENCHMARK.md) and the [Phase 3 release gate](../docs/P3_29_PHASE3_RELEASE_GATE.md). Real-world approval remains blocked until permission-cleared data, independently reviewed masks, real-only training, and target-device browser evidence are available.
+
+
+## Browser inference QA reports and benchmark (P4.4–P4.5)
+
+After running the browser ONNX panel on a target device, export a JSON inference report. Validate each report before aggregation:
+
+```bash
+python training/validate_browser_inference_report.py qa/browser-run-01.json
+```
+
+Aggregate repeated runs by model, backend, and browser/device capability fingerprint:
+
+```bash
+python training/benchmark_browser_inference.py \
+  --report android-wasm-1=qa/android-wasm-1.json \
+  --report android-wasm-2=qa/android-wasm-2.json \
+  --report android-wasm-3=qa/android-wasm-3.json \
+  --report android-wasm-4=qa/android-wasm-4.json \
+  --report android-wasm-5=qa/android-wasm-5.json \
+  --min-runs 5 \
+  --max-p95-inference-ms 1500 \
+  --max-p95-total-ms 2500 \
+  --output artifacts/browser-inference-benchmark.json
+```
+
+The benchmark keeps WASM and WebGPU separate, calculates mean/P50/P95 inference and total latency, and fails when the run count or P95 latency gates are not met. Default limits are initial QA targets and should be tuned only against documented product requirements. CI tests use synthetic fixtures; no real-device performance is claimed until reports from actual target devices have been collected. See [P4.4 report validation](../docs/P4_4_BROWSER_INFERENCE_REPORT_VALIDATION.md) and [P4.5 browser benchmark](../docs/P4_5_BROWSER_INFERENCE_BENCHMARK.md).
