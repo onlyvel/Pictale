@@ -50,12 +50,13 @@ def benchmark(reports: list[tuple[str, dict[str, Any]]], min_runs: int,
         key = (
             report["model"]["id"], report["model"]["version"], report["backend"],
             browser["userAgent"], browser["hardwareConcurrency"], browser["crossOriginIsolated"],
+            report["sourceImage"]["width"], report["sourceImage"]["height"],
         )
         groups[key].append((label, report))
 
     results = []
     for key, entries in sorted(groups.items(), key=lambda item: str(item[0])):
-        model_id, model_version, backend, user_agent, cores, isolated = key
+        model_id, model_version, backend, user_agent, cores, isolated, source_width, source_height = key
         inference = [float(report["diagnostics"]["performance"]["inferenceMs"]) for _, report in entries]
         total = [float(report["diagnostics"]["performance"]["totalMs"]) for _, report in entries]
         enough = len(entries) >= min_runs
@@ -67,6 +68,7 @@ def benchmark(reports: list[tuple[str, dict[str, Any]]], min_runs: int,
             "model": {"id": model_id, "version": model_version},
             "backend": backend,
             "device": {"userAgent": user_agent, "hardwareConcurrency": cores, "crossOriginIsolated": isolated},
+            "source_image": {"width": source_width, "height": source_height},
             "run_count": len(entries),
             "run_labels": [label for label, _ in entries],
             "latency_ms": {
