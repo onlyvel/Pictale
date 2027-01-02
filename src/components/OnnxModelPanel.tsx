@@ -58,8 +58,13 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
   const selectedManifest = manualSelection ? null : hostedManifest;
   const canRun = Boolean(source && (manualSelection ? modelFile && manifestFile : hostedModel && hostedManifest));
 
+  useEffect(() => {
+    setDiagnostics(null);
+    setActiveModel(null);
+  }, [source]);
+
   const run = async () => {
-    if (!source || !selectedModel || !selectedManifest || !canRun) return;
+    if (!source || !selectedModel || !canRun) return;
     setBusy(true);
     setError("");
     setStatus("");
@@ -67,7 +72,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
     try {
       const manifest = manualSelection
         ? JSON.parse(await manifestFile!.text()) as OnnxSegmentationManifest
-        : selectedManifest;
+        : selectedManifest!;
       const result = await runOnnxSegmentation(selectedModel, source, manifest, provider);
       let left = source.width, top = source.height, right = -1, bottom = -1;
       for (let y = 0; y < source.height; y++) for (let x = 0; x < source.width; x++) {
