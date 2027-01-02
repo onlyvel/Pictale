@@ -48,7 +48,7 @@ const validateManifest = (manifest: OnnxSegmentationManifest) => {
   if (!manifest.input || !manifest.output || typeof manifest.input !== "object" || typeof manifest.output !== "object") throw new Error("Model manifest is missing input or output specifications.");
   const input = manifest.input;
   const output = manifest.output;
-  if (!Number.isInteger(input.width) || !Number.isInteger(input.height) || input.width < 16 || input.height < 16) throw new Error("Model input dimensions must be integers of at least 16 pixels.");
+  if (!Number.isInteger(input.width) || !Number.isInteger(input.height) || input.width < 16 || input.height < 16 || input.width > 1024 || input.height > 1024) throw new Error("Model input dimensions must be integers between 16 and 1024 pixels.");
   if (!["NCHW", "NHWC"].includes(input.layout) || !["RGB", "BGR"].includes(input.channelOrder)) throw new Error("Model input layout or channel order is unsupported.");
   if (!["NCHW", "NHWC"].includes(output.layout) || !["logits", "class-map"].includes(output.kind)) throw new Error("Model output layout or kind is unsupported.");
   if (!Array.isArray(input.mean) || input.mean.length !== 3 || !Array.isArray(input.std) || input.std.length !== 3) throw new Error("Model input mean and standard deviation must each contain three values.");
@@ -100,7 +100,7 @@ const decodeOutput = (data: ArrayLike<number>, dims: readonly number[], manifest
   const outputWidth = manifest.output.layout === "NCHW" ? dims[3] : dims[2];
   const outputHeight = manifest.output.layout === "NCHW" ? dims[2] : dims[1];
   const classCount = manifest.output.layout === "NCHW" ? dims[1] : dims[3];
-  if (dims.length !== 4 || dims[0] !== 1 || !outputWidth || !outputHeight || !classCount) {
+  if (dims.length !== 4 || dims[0] !== 1 || !Number.isInteger(outputWidth) || !Number.isInteger(outputHeight) || !Number.isInteger(classCount) || outputWidth < 1 || outputHeight < 1 || outputWidth > 2048 || outputHeight > 2048 || classCount < 1) {
     throw new Error("Unsupported model output. Expected a batch-1 4D segmentation tensor.");
   }
   const expectedValues = manifest.output.kind === "class-map" ? outputWidth * outputHeight : outputWidth * outputHeight * classCount;
