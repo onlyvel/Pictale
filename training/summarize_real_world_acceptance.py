@@ -16,7 +16,7 @@ def build(paths):
  if "evaluation" in evidence:
   ev=evidence["evaluation"]
   if ev.get("split") not in (None,"test"): errors.append("evaluation must use held-out test split")
-  if not ev.get("metrics") and not ev.get("per_class"): errors.append("evaluation lacks metrics")
+  if not ev.get("metrics") and not ev.get("per_class") and not ev.get("class_metrics") and ev.get("mean_iou") is None: errors.append("evaluation lacks metrics")
  else: errors.append("missing evaluation evidence")
  if "browser" not in evidence: errors.append("missing target-browser benchmark evidence")
  elif evidence["browser"].get("status") not in ("pass","passed","valid","validated"):

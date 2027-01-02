@@ -9,6 +9,13 @@ class Tests(unittest.TestCase):
    for k,v in data.items():
     p=Path(d)/(k+".json"); p.write_text(json.dumps(v)); paths[k]=p
    self.assertEqual(build(paths)["status"],"blocked")
+ def test_browser_must_pass(self):
+  with tempfile.TemporaryDirectory() as d:
+   paths={}
+   data={"readiness":{"status":"ready_for_real_world_evaluation"},"annotations":{"status":"pass"},"splits":{"status":"pass"},"evaluation":{"split":"test","mean_iou":.7},"browser":{"status":"failed"}}
+   for k,v in data.items():
+    p=Path(d)/(k+".json"); p.write_text(json.dumps(v)); paths[k]=p
+   self.assertEqual(build(paths)["status"],"blocked")
  def test_pass(self):
   with tempfile.TemporaryDirectory() as d:
    paths={}
