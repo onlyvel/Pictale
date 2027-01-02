@@ -24,6 +24,7 @@ export type OnnxSegmentationManifest = {
 };
 
 export type ModelSegmentation = {
+  backend: "wasm" | "webgpu";
   width: number;
   height: number;
   labels: Uint16Array;
