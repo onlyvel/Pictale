@@ -81,7 +81,11 @@ def validate_registry(registry_path: Path) -> dict[str, Any]:
             if not isinstance(asset, dict) or not asset.get("path"):
                 errors.append(f"models[{index}].{key} is missing")
                 continue
-            path = (registry_path.parent / str(asset["path"])).resolve()
+            registry_root = registry_path.parent.resolve()
+            path = (registry_root / str(asset["path"])).resolve()
+            if path != registry_root and registry_root not in path.parents:
+                errors.append(f"models[{index}].{key} path escapes registry directory")
+                continue
             if not path.is_file():
                 errors.append(f"models[{index}].{key} file not found: {path}")
                 continue
