@@ -249,3 +249,22 @@ python training/benchmark_browser_inference.py \
 ```
 
 The benchmark keeps WASM and WebGPU separate, calculates mean/P50/P95 inference and total latency, and fails when the run count or P95 latency gates are not met. Default limits are initial QA targets and should be tuned only against documented product requirements. CI tests use synthetic fixtures; no real-device performance is claimed until reports from actual target devices have been collected. See [P4.4 report validation](../docs/P4_4_BROWSER_INFERENCE_REPORT_VALIDATION.md) and [P4.5 browser benchmark](../docs/P4_5_BROWSER_INFERENCE_BENCHMARK.md).
+
+
+## Browser QA evidence package (P4.6)
+
+Package P4.4 validated browser reports and the P4.5 benchmark into a SHA-256 verified evidence archive:
+
+```bash
+python training/package_browser_qa_evidence.py package \
+  --report android-wasm-1=qa/android-wasm-1.json \
+  --report android-wasm-2=qa/android-wasm-2.json \
+  --report android-wasm-3=qa/android-wasm-3.json \
+  --report android-wasm-4=qa/android-wasm-4.json \
+  --report android-wasm-5=qa/android-wasm-5.json \
+  --benchmark artifacts/browser-inference-benchmark.json \
+  --output artifacts/pictale-browser-qa-evidence.zip
+python training/package_browser_qa_evidence.py validate artifacts/pictale-browser-qa-evidence.zip
+```
+
+The package contains reports, benchmark, and an evidence manifest with SHA-256 hashes. Validation rejects altered, missing, unsafe, or unmanifested files. It does not prove model accuracy or physical-device provenance; actual browser reports must be collected from target devices and reviewed by a person. See [P4.6 evidence documentation](../docs/P4_6_BROWSER_QA_EVIDENCE.md).
