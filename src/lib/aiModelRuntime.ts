@@ -234,6 +234,7 @@ export async function runOnnxSegmentation(
       ? confidence.filter(value => value < 0.6).length / confidence.length
       : null;
     return {
+      backend: provider,
       width: image.width, height: image.height, labels, confidence, foreground, hair, clothing, accessories,
       model: { id: manifest.id, version: manifest.version, inputName, outputName },
       diagnostics: { confidenceKind, meanConfidence, lowConfidenceFraction, classPixelCounts, performance: { sessionCreationMs, preprocessingMs, inferenceMs, postprocessMs: performance.now() - postprocessStarted, totalMs: performance.now() - totalStarted, wasmThreads } },
