@@ -52,15 +52,21 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
     performance: { sessionCreationMs: number; preprocessingMs: number; inferenceMs: number; postprocessMs: number; totalMs: number; wasmThreads: number | null };
   } | null>(null);
 
+  const manualSelection = Boolean(modelFile || manifestFile);
+  const selectedModel: Blob | null = manualSelection ? modelFile : hostedModel;
+  const selectedManifest = manualSelection ? (manifestFile ? hostedManifest : null) : hostedManifest;
+  const canRun = Boolean(source && selectedModel && selectedManifest && (!manualSelection || (modelFile && manifestFile)));
+
   const run = async () => {
-    const selectedModel: Blob | null = modelFile ?? hostedModel;
-    if (!source || !selectedModel || (!manifestFile && !hostedManifest)) return;
+    if (!source || !selectedModel || !selectedManifest || !canRun) return;
     setBusy(true);
     setError("");
     setStatus("");
     setDiagnostics(null);
     try {
-      const manifest = manifestFile ? JSON.parse(await manifestFile.text()) as OnnxSegmentationManifest : hostedManifest!;
+      const manifest = manualSelection
+        ? JSON.parse(await manifestFile!.text()) as OnnxSegmentationManifest
+        : selectedManifest;
       const result = await runOnnxSegmentation(selectedModel, source, manifest, provider);
       let left = source.width, top = source.height, right = -1, bottom = -1;
       for (let y = 0; y < source.height; y++) for (let x = 0; x < source.width; x++) {
@@ -103,8 +109,10 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
       <label className="image-skin-field"><span>ONNX model file</span><input type="file" accept=".onnx,application/octet-stream" onChange={event => { setModelFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); }}/></label>
       <label className="image-skin-field"><span>Model manifest</span><input type="file" accept=".json,application/json" onChange={event => { setManifestFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); }}/></label>
       <label className="image-skin-field"><span>Inference backend</span><select value={provider} onChange={event => setProvider(event.target.value as "wasm" | "webgpu")}><option value="wasm">WASM · compatible</option><option value="webgpu">WebGPU · experimental</option></select></label>
-      <button className="button secondary full" disabled={!source || !(modelFile || hostedModel) || !(manifestFile || hostedManifest) || busy} onClick={run}>{busy ? "Running AI inference…" : "Run pretrained AI analysis"}</button>
+      <button className="button secondary full" disabled={!canRun || busy} onClick={run}>{busy ? "Running AI inference…" : "Run pretrained AI analysis"}</button>
       {status && <small>{status}</small>}
+      {modelFile && !manifestFile && <p className="image-skin-error" role="status">A manually selected ONNX model must be paired with its own matching manifest.</p>}
+      {manifestFile && !modelFile && <p className="image-skin-error" role="status">Select the ONNX file that belongs to this manifest.</p>}
       {diagnostics && (
         <div className="image-skin-diagnostics" aria-live="polite">
           <strong>Inference quality diagnostics</strong>
@@ -117,6 +125,26 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
           <small>{Object.entries(diagnostics.classPixelCounts).filter(([, count]) => count > 0).map(([label, count]) => `${label}: ${count.toLocaleString()}`).join(" · ")}</small>
           <p className="helper-copy">Runtime: {diagnostics.performance.totalMs.toFixed(0)} ms total · {diagnostics.performance.inferenceMs.toFixed(0)} ms inference · {diagnostics.performance.sessionCreationMs.toFixed(0)} ms model setup · {diagnostics.performance.preprocessingMs.toFixed(0)} ms preprocessing.</p>
           {diagnostics.performance.wasmThreads !== null && <small>WASM worker threads: {diagnostics.performance.wasmThreads}{diagnostics.performance.wasmThreads === 1 ? " · single-thread compatibility mode" : " · adaptive mode"}</small>}
+          <button className="button secondary full" onClick={() => {
+            const report = {
+              schemaVersion: 1,
+              generatedAt: new Date().toISOString(),
+              model: { id: selectedManifest?.id, version: selectedManifest?.version },
+              backend: provider,
+              browser: { userAgent: navigator.userAgent, hardwareConcurrency: navigator.hardwareConcurrency ?? null, crossOriginIsolated },
+              sourceImage: { width: source?.width, height: source?.height },
+              diagnostics,
+              reviewRequired: true,
+              note: "A successful inference run does not establish segmentation accuracy. Review masks against the source image."
+            };
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = url;
+            anchor.download = "pictale-browser-inference-report.json";
+            anchor.click();
+            URL.revokeObjectURL(url);
+          }}>Export browser inference report</button>
         </div>
       )}
       {error && <p className="image-skin-error" role="alert">{error}</p>}
