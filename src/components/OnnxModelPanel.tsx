@@ -26,18 +26,34 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
     let active = true;
     const load = async () => {
       try {
-        const [modelResponse, manifestResponse] = await Promise.all([
+        const [modelResponse, manifestResponse, cardResponse] = await Promise.all([
           fetch("/models/pictale-segmentation.onnx"),
           fetch("/models/pictale-model-manifest.json"),
+          fetch("/models/pictale-model-card.json"),
         ]);
-        if (!modelResponse.ok || !manifestResponse.ok) throw new Error("No local production model is installed.");
+        if (!modelResponse.ok || !manifestResponse.ok || !cardResponse.ok) throw new Error("No verified production model bundle is installed.");
         const length = Number(modelResponse.headers.get("content-length") ?? 0);
         if (length > 250 * 1024 * 1024) throw new Error("Hosted model exceeds the 250 MB browser limit.");
-        const [blob, manifest] = await Promise.all([modelResponse.blob(), manifestResponse.json() as Promise<OnnxSegmentationManifest>]);
-        if (blob.size === 0 || blob.size > 250 * 1024 * 1024) throw new Error("Hosted model has an invalid size.");
-        if (active) { setHostedModel(blob); setHostedManifest(manifest); setModelSource("hosted"); setStatus(`Ready · ${manifest.id} v${manifest.version}`); }
+        const [modelBytes, manifestBytes, card] = await Promise.all([
+          modelResponse.arrayBuffer(), manifestResponse.arrayBuffer(), cardResponse.json()
+        ]);
+        if (modelBytes.byteLength === 0 || modelBytes.byteLength > 250 * 1024 * 1024) throw new Error("Hosted model has an invalid size.");
+        if (!card || card.training_data?.profile !== "real-world") throw new Error("Hosted model is blocked: only a reviewed real-world data profile can be loaded as production.");
+        const manifest = JSON.parse(new TextDecoder().decode(manifestBytes)) as OnnxSegmentationManifest;
+        if (card.model_id !== manifest.id || card.version !== manifest.version) throw new Error("Model card identity does not match the runtime manifest.");
+        const modelRecord = card.files?.["pictale-segmentation.onnx"];
+        const manifestRecord = card.files?.["pictale-model-manifest.json"];
+        if (!modelRecord?.sha256 || !manifestRecord?.sha256) throw new Error("Model card is missing required SHA-256 file hashes.");
+        const toHex = (bytes: ArrayBuffer) => Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, "0")).join("");
+        const [modelHash, manifestHash] = await Promise.all([
+          crypto.subtle.digest("SHA-256", modelBytes), crypto.subtle.digest("SHA-256", manifestBytes)
+        ]);
+        if (toHex(modelHash) !== modelRecord.sha256 || toHex(manifestHash) !== manifestRecord.sha256) throw new Error("Hosted model bundle failed SHA-256 integrity verification.");
+        if (modelRecord.bytes !== modelBytes.byteLength || manifestRecord.bytes !== manifestBytes.byteLength) throw new Error("Hosted model bundle file-size metadata does not match.");
+        const blob = new Blob([modelBytes], { type: "application/octet-stream" });
+        if (active) { setHostedModel(blob); setHostedManifest(manifest); setModelSource("hosted"); setStatus(`Verified production model · ${manifest.id} v${manifest.version}`); }
       } catch {
-        if (active) setStatus("No bundled model found. Add model files under public/models or load them manually.");
+        if (active) setStatus("No verified production model found. A matching real-world model card and SHA-256 hashes are required; you can still load a model manually for experimental use.");
       }
     };
     void load();
