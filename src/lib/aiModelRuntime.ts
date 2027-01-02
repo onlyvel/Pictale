@@ -43,17 +43,24 @@ export type ModelSegmentation = {
 };
 
 const validateManifest = (manifest: OnnxSegmentationManifest) => {
-  if (!manifest.id.trim() || !manifest.version.trim()) throw new Error("Model manifest needs an id and version.");
-  if (!Number.isInteger(manifest.input.width) || !Number.isInteger(manifest.input.height) || manifest.input.width < 16 || manifest.input.height < 16) throw new Error("Model input dimensions must be integers of at least 16 pixels.");
-  if (!Array.isArray(manifest.classes) || manifest.classes.length < 2 || !manifest.classes.some(item => ["foreground", "hair", "clothing", "accessory", "skin", "face"].includes(item.label))) throw new Error("Model manifest must define background and at least one foreground semantic class.");
+  if (!manifest || typeof manifest !== "object") throw new Error("Model manifest must be a JSON object.");
+  if (typeof manifest.id !== "string" || !manifest.id.trim() || typeof manifest.version !== "string" || !manifest.version.trim()) throw new Error("Model manifest needs a non-empty id and version.");
+  if (!manifest.input || !manifest.output || typeof manifest.input !== "object" || typeof manifest.output !== "object") throw new Error("Model manifest is missing input or output specifications.");
+  const input = manifest.input;
+  const output = manifest.output;
+  if (!Number.isInteger(input.width) || !Number.isInteger(input.height) || input.width < 16 || input.height < 16) throw new Error("Model input dimensions must be integers of at least 16 pixels.");
+  if (!["NCHW", "NHWC"].includes(input.layout) || !["RGB", "BGR"].includes(input.channelOrder)) throw new Error("Model input layout or channel order is unsupported.");
+  if (!["NCHW", "NHWC"].includes(output.layout) || !["logits", "class-map"].includes(output.kind)) throw new Error("Model output layout or kind is unsupported.");
+  if (!Array.isArray(input.mean) || input.mean.length !== 3 || !Array.isArray(input.std) || input.std.length !== 3) throw new Error("Model input mean and standard deviation must each contain three values.");
+  if (!Array.isArray(manifest.classes) || manifest.classes.length < 2) throw new Error("Model manifest must define background and at least one semantic class.");
   const allowedLabels: SemanticLabel[] = ["background", "foreground", "hair", "clothing", "accessory", "skin", "face", "other"];
   if (manifest.classes.some(item => !item || !allowedLabels.includes(item.label))) throw new Error("Model manifest contains an unsupported semantic class label.");
+  if (!manifest.classes.some(item => ["foreground", "hair", "clothing", "accessory", "skin", "face"].includes(item.label))) throw new Error("Model manifest must define at least one foreground semantic class.");
   if (new Set(manifest.classes.map(item => item.id)).size !== manifest.classes.length) throw new Error("Model class IDs must be unique.");
   if (manifest.classes.some((item, index) => !Number.isInteger(item.id) || item.id !== index)) throw new Error("Model class IDs must be contiguous and match output channel order, starting at 0.");
   if (manifest.classes[0]?.label !== "background") throw new Error("Semantic class 0 must be background.");
-  if (!["NCHW", "NHWC"].includes(manifest.output.layout) || !["logits", "class-map"].includes(manifest.output.kind)) throw new Error("Model output layout or kind is unsupported.");
-  if (![manifest.input.scale, ...manifest.input.mean, ...manifest.input.std].every(Number.isFinite)) throw new Error("Input normalization values must be finite numbers.");
-  if (manifest.input.std.some(value => value === 0)) throw new Error("Input standard deviations cannot be zero.");
+  if (![input.scale, ...input.mean, ...input.std].every(Number.isFinite)) throw new Error("Input normalization values must be finite numbers.");
+  if (input.std.some(value => value === 0)) throw new Error("Input standard deviations cannot be zero.");
 };
 
 const resizeImage = (image: ImageData, width: number, height: number) => {
