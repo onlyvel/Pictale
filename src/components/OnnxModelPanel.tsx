@@ -44,7 +44,8 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
     return () => { active = false; };
   }, []);
 
-  const [activeModel, setActiveModel] = useState<{ id: string; version: string } | null>(null);\n  const [activeBackend, setActiveBackend] = useState<"wasm" | "webgpu" | null>(null);
+  const [activeModel, setActiveModel] = useState<{ id: string; version: string } | null>(null);
+  const [activeBackend, setActiveBackend] = useState<"wasm" | "webgpu" | null>(null);
   const [diagnostics, setDiagnostics] = useState<{
     confidenceKind: "softmax" | "unavailable";
     meanConfidence: number | null;
@@ -92,7 +93,8 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
       ];
       const parts = (["Head", "Body", "Right arm", "Left arm", "Right leg", "Left leg"] as SkinPart[]).map(part => ({ part, confidence: base }));
       setDiagnostics(result.diagnostics);
-      setActiveModel({ id: result.model.id, version: result.model.version });\n      setActiveBackend(result.backend);
+      setActiveModel({ id: result.model.id, version: result.model.version });
+      setActiveBackend(result.backend);
       onAnalysis({
         bounds: { left, top, right, bottom },
         detections,
