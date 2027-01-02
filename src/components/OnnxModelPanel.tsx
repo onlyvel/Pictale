@@ -78,6 +78,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
   useEffect(() => {
     setDiagnostics(null);
     setActiveModel(null);
+    setActiveBackend(null);
   }, [source]);
 
   const run = async () => {
@@ -86,6 +87,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
     setError("");
     setStatus("");
     setDiagnostics(null);
+    setActiveBackend(null);
     try {
       const manifest = manualSelection
         ? JSON.parse(await manifestFile!.text()) as OnnxSegmentationManifest
