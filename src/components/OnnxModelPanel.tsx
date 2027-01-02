@@ -44,6 +44,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
     return () => { active = false; };
   }, []);
 
+  const [activeModel, setActiveModel] = useState<{ id: string; version: string } | null>(null);
   const [diagnostics, setDiagnostics] = useState<{
     confidenceKind: "softmax" | "unavailable";
     meanConfidence: number | null;
@@ -54,8 +55,8 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
 
   const manualSelection = Boolean(modelFile || manifestFile);
   const selectedModel: Blob | null = manualSelection ? modelFile : hostedModel;
-  const selectedManifest = manualSelection ? (manifestFile ? hostedManifest : null) : hostedManifest;
-  const canRun = Boolean(source && selectedModel && selectedManifest && (!manualSelection || (modelFile && manifestFile)));
+  const selectedManifest = manualSelection ? null : hostedManifest;
+  const canRun = Boolean(source && (manualSelection ? modelFile && manifestFile : hostedModel && hostedManifest));
 
   const run = async () => {
     if (!source || !selectedModel || !selectedManifest || !canRun) return;
@@ -86,6 +87,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
       ];
       const parts = (["Head", "Body", "Right arm", "Left arm", "Right leg", "Left leg"] as SkinPart[]).map(part => ({ part, confidence: base }));
       setDiagnostics(result.diagnostics);
+      setActiveModel({ id: result.model.id, version: result.model.version });
       onAnalysis({
         bounds: { left, top, right, bottom },
         detections,
@@ -106,8 +108,8 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
       <strong>Pretrained AI · ONNX</strong>
       <p className="helper-copy">PICTALE first checks its same-origin <code>/models</code> folder. If no approved bundle is installed, load a compatible ONNX model and manifest manually. Inference runs locally in this browser.</p>
       <small role="status">{modelSource === "hosted" ? "Bundled model detected." : modelSource === "manual" ? "Using manually selected model." : status}</small>
-      <label className="image-skin-field"><span>ONNX model file</span><input type="file" accept=".onnx,application/octet-stream" onChange={event => { setModelFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); }}/></label>
-      <label className="image-skin-field"><span>Model manifest</span><input type="file" accept=".json,application/json" onChange={event => { setManifestFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); }}/></label>
+      <label className="image-skin-field"><span>ONNX model file</span><input type="file" accept=".onnx,application/octet-stream" onChange={event => { setModelFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); setDiagnostics(null); setActiveModel(null); }}/></label>
+      <label className="image-skin-field"><span>Model manifest</span><input type="file" accept=".json,application/json" onChange={event => { setManifestFile(event.currentTarget.files?.[0] ?? null); setModelSource("manual"); setDiagnostics(null); setActiveModel(null); }}/></label>
       <label className="image-skin-field"><span>Inference backend</span><select value={provider} onChange={event => setProvider(event.target.value as "wasm" | "webgpu")}><option value="wasm">WASM · compatible</option><option value="webgpu">WebGPU · experimental</option></select></label>
       <button className="button secondary full" disabled={!canRun || busy} onClick={run}>{busy ? "Running AI inference…" : "Run pretrained AI analysis"}</button>
       {status && <small>{status}</small>}
@@ -129,7 +131,7 @@ export default function OnnxModelPanel({ source, onAnalysis }: Props) {
             const report = {
               schemaVersion: 1,
               generatedAt: new Date().toISOString(),
-              model: { id: selectedManifest?.id, version: selectedManifest?.version },
+              model: activeModel,
               backend: provider,
               browser: { userAgent: navigator.userAgent, hardwareConcurrency: navigator.hardwareConcurrency ?? null, crossOriginIsolated },
               sourceImage: { width: source?.width, height: source?.height },
