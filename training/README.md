@@ -284,3 +284,12 @@ Default policy requires at least five repeated runs per group, inference P95 <= 
 ## Exact browser inference backend reporting (P4.8)
 
 WASM and WebGPU are now requested as separate ONNX Runtime execution-provider configurations. WebGPU does not silently fall back to WASM, so exported reports identify the backend that actually completed inference. If WebGPU initialization fails, select WASM explicitly and rerun. This avoids mixing fallback measurements into WebGPU benchmark groups. See [P4.8 backend reporting](../docs/P4_8_BACKEND_ACCURACY_AND_QA_REPORTS.md).
+
+
+## Hosted model integrity gate (P4.9)
+
+The browser only auto-loads a hosted model when the model card, runtime manifest, and ONNX file are all present; the model card declares a real-world data profile; model identity matches; and browser-computed SHA-256 hashes and byte sizes match the card. Synthetic-only or incomplete bundles remain blocked from hosted production loading. Manual loading is still experimental. See [P4.9 hosted model integrity](../docs/P4_9_HOSTED_MODEL_INTEGRITY.md).
+
+## Browser inference hardening (P4.10)
+
+The ONNX browser adapter validates source image buffer dimensions, limits model input dimensions, checks output tensor rank/spatial bounds, and rejects non-integer or unknown class-map IDs. See [P4.10 browser inference hardening](../docs/P4_10_BROWSER_INFERENCE_INPUT_HARDENING.md).
