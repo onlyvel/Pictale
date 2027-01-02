@@ -14,7 +14,7 @@ class BrowserAcceptanceTests(unittest.TestCase):
   self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name); self.bundle=self.root/"qa.zip"
   labels=[f"run-{i}" for i in range(5)]; reports={label:report(i) for i,label in enumerate(labels)}
   manifest={"schema_version":1,"evidence_type":"pictale-browser-qa","report_count":5,"review_required":True,"accuracy_claim":False,
-   "reports":[{"label":label,"path":f"reports/{label}.json","sha256":"placeholder"} for label in labels],
+   "reports":[{"label":label,"path":f"reports/{label}.json","sha256":"placeholder","model":reports[label]["model"],"backend":reports[label]["backend"],"source_width":2,"source_height":2} for label in labels],
    "benchmark":{"path":"benchmark/bench.json","sha256":"placeholder","status":"pass"}}
   groups=[{"model":{"id":"pictale-test","version":"1.0"},"backend":"wasm","device":reports[labels[0]]["browser"],
    "source_image":{"width":2,"height":2},"run_count":5,"run_labels":labels,
