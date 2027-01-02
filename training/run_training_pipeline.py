@@ -111,6 +111,15 @@ def main() -> int:
                 "--min-train", args.min_real_train, "--min-validation", args.min_real_validation,
                 "--min-test", args.min_real_test), root, records)
 
+            run_stage("paired annotation and taxonomy QA", command_for(
+                script_dir / "validate_dataset_annotations.py",
+                "--manifest", active_manifest, "--classes", classes_path,
+                "--output", output / "annotation-validation.json"), root, records)
+            run_stage("real-world split balance and leakage audit", command_for(
+                script_dir / "audit_dataset_splits.py",
+                "--manifest", active_manifest, "--min-per-split", 1,
+                "--output", output / "split-audit.json"), root, records)
+
         run_stage("dataset quality audit", command_for(
             script_dir / "analyze_dataset_quality.py",
             "--manifest", active_manifest, "--classes", classes_path, "--output", quality_report),

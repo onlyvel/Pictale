@@ -19,6 +19,8 @@ def build(paths):
   if not ev.get("metrics") and not ev.get("per_class"): errors.append("evaluation lacks metrics")
  else: errors.append("missing evaluation evidence")
  if "browser" not in evidence: errors.append("missing target-browser benchmark evidence")
+ elif evidence["browser"].get("status") not in ("pass","passed","valid","validated"):
+  errors.append("browser benchmark status is not accepted")
  return {"status":"pass" if not errors else "blocked","evidence_hashes":hashes,"checks":{k:v.get("status","present") for k,v in evidence.items()},"errors":errors,"limitations":["Presence and declared statuses are checked; consent, reviewer honesty, semantic truth and device identity are not independently verified.","A pass is not automatic production deployment approval."]}
 def main():
  p=argparse.ArgumentParser(description=__doc__)
