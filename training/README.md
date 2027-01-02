@@ -279,3 +279,8 @@ python training/accept_browser_qa_evidence.py artifacts/pictale-browser-qa-evide
 ```
 
 Default policy requires at least five repeated runs per group, inference P95 <= 1500 ms, total P95 <= 2500 ms, and rejects headless browser user agents. Passing proves only report consistency and runtime thresholds, not model accuracy or physical-device provenance. See [P4.7 acceptance documentation](../docs/P4_7_BROWSER_QA_ACCEPTANCE_GATE.md).
+
+
+## Exact browser inference backend reporting (P4.8)
+
+WASM and WebGPU are now requested as separate ONNX Runtime execution-provider configurations. WebGPU does not silently fall back to WASM, so exported reports identify the backend that actually completed inference. If WebGPU initialization fails, select WASM explicitly and rerun. This avoids mixing fallback measurements into WebGPU benchmark groups. See [P4.8 backend reporting](../docs/P4_8_BACKEND_ACCURACY_AND_QA_REPORTS.md).
