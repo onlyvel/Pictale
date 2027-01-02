@@ -22,7 +22,7 @@ jobs:
           python-version: "3.11"
       - name: Validate training source and notebook JSON
         run: |
-          python -m py_compile training/train_segmentation.py training/evaluate_onnx.py training/analyze_dataset_quality.py training/validate_model_bundle.py training/package_model.py training/validate_real_world_readiness.py training/benchmark_models.py training/analyze_dataset_intelligence.py training/run_training_pipeline.py training/compare_generalization.py training/test_compare_generalization.py training/profile_onnx_inference.py training/quantize_onnx_model.py training/phase3_release_gate.py training/test_phase3_release_gate.py scripts/generate-synthetic-dataset.py
+          python -m py_compile training/train_segmentation.py training/evaluate_onnx.py training/analyze_dataset_quality.py training/validate_model_bundle.py training/package_model.py training/validate_real_world_readiness.py training/benchmark_models.py training/analyze_dataset_intelligence.py training/run_training_pipeline.py training/compare_generalization.py training/test_compare_generalization.py training/profile_onnx_inference.py training/quantize_onnx_model.py training/phase3_release_gate.py training/test_phase3_release_gate.py training/model_registry.py training/test_model_registry.py scripts/generate-synthetic-dataset.py
           python -m json.tool training/classes.example.json > /dev/null
           python -m json.tool dataset/annotation-review.example.json > /dev/null
           python -m json.tool dataset/contribution-intake.example.json > /dev/null
@@ -36,6 +36,8 @@ jobs:
           python training/quantize_onnx_model.py --help > /dev/null
           python training/phase3_release_gate.py --help > /dev/null
           python -m unittest discover -s training -p 'test_phase3_release_gate.py' -v
+          python training/model_registry.py --help > /dev/null
+          python -m unittest discover -s training -p 'test_model_registry.py' -v
           python -m unittest discover -s training -p 'test_compare_generalization.py' -v
       - name: Validate dataset ingestion and review scripts
         run: |
